@@ -415,6 +415,22 @@
   .plq-item .n{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim); min-width:18px; }
   .plq-item .zh{ font-family:'Noto Serif SC',serif; font-weight:600; }
   .plq-item .en{ color:var(--text-dim); font-size:12px; }
+  .pl-start{
+    font-family:'Inter',sans-serif; font-size:13px; background:none; border:none;
+    color:var(--text-dim); cursor:pointer; padding:4px 0; margin:0 0 12px;
+  }
+  .pl-start:hover{ color:var(--accent); }
+  .plq-head{ display:flex; align-items:center; gap:4px; padding:10px 12px 0 14px; }
+  .plq-transport{ display:flex; align-items:center; justify-content:center; gap:10px; padding:6px 12px 12px; }
+  .plq-icon{ position:relative; width:38px; height:38px; border:none; background:none; border-radius:50%; color:var(--text-dim); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+  .plq-icon:hover:not(:disabled){ color:var(--text); background:var(--surface-raised); }
+  .plq-icon:disabled{ opacity:.3; cursor:default; }
+  .plq-icon.on{ color:var(--accent); }
+  .plq-icon.on::after{ content:''; position:absolute; bottom:3px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:currentColor; }
+  .plq-play{ width:46px; height:46px; border:none; border-radius:50%; background:var(--text); color:var(--surface); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+  .plq-play:hover{ opacity:.85; }
+  .plq-save{ font-family:'JetBrains Mono',monospace; font-size:10px; background:none; border:1px solid var(--accent); color:var(--accent); border-radius:14px; padding:5px 11px; cursor:pointer; white-space:nowrap; margin:0 4px; }
+  .plq-save:hover{ background:rgba(184,134,58,.12); }
   .plq-controls{ display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px; border-bottom:1px solid var(--rule); }
   .plq-chip{ font-family:'JetBrains Mono',monospace; font-size:10px; background:none; border:1px solid var(--rule); border-radius:14px; color:var(--text-dim); cursor:pointer; padding:4px 10px; white-space:nowrap; }
   .plq-chip:hover{ border-color:var(--accent); color:var(--text); }
@@ -1238,23 +1254,27 @@
       <button id="mobileSettingsFab" title="Settings">⚙️</button>
     </div>
     <div class="reader-sub" id="readerSub"></div>
+    <button id="plStartBtn" class="pl-start" type="button" style="display:none;">＋ Start a playlist</button>
     <div id="plQueueBar" style="display:none;">
-      <div class="plq-top" id="plqTop">
-        <button class="plq-btn" id="plqPrev" title="Previous song">⏮</button>
+      <div class="plq-head">
         <div class="plq-info">
           <div class="plq-label" id="plqLabel"></div>
           <div class="plq-pos" id="plqPos"></div>
         </div>
-        <button class="plq-btn" id="plqNext" title="Next song">⏭</button>
-        <button class="plq-btn plq-queue-btn" id="plqToggle">Queue ▾</button>
+        <button type="button" class="plq-icon" id="plqAuto" title="Autoplay: play a new song when the queue ends" aria-label="Autoplay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8c-2.2 0-4 1.8-4 4s1.8 4 4 4c3 0 7-8 10-8 2.2 0 4 1.8 4 4s-1.8 4-4 4c-3 0-7-8-10-8z"/></svg></button>
+        <button type="button" class="plq-icon" id="plqAddBtn" title="Add songs" aria-label="Add songs"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+        <button type="button" class="plq-save" id="plqSave" style="display:none;">Save playlist</button>
+        <button type="button" class="plq-icon" id="plqToggle" title="Show queue" aria-label="Show queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 10l5 5 5-5z"/></svg></button>
+      </div>
+      <div class="plq-transport">
+        <button type="button" class="plq-icon" id="plqShuffle" title="Shuffle" aria-label="Shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+        <button type="button" class="plq-icon" id="plqPrev" title="Previous" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+        <button type="button" class="plq-play" id="plqPlay" title="Play / pause" aria-label="Play or pause"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M8 5v14l11-7z"/></svg></button>
+        <button type="button" class="plq-icon" id="plqNext" title="Next" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+        <button type="button" class="plq-icon" id="plqLoop" title="Repeat this song" aria-label="Repeat"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
       </div>
       <div class="plq-note" id="plqNote" style="display:none;"></div>
-      <div id="plqBody">
-        <div class="plq-controls">
-          <button type="button" class="plq-chip" id="plqAuto" title="When the queue runs out, play a random song you haven't heard this session"></button>
-          <button type="button" class="plq-chip" id="plqLoop" title="Repeat this song"></button>
-          <button type="button" class="plq-chip" id="plqAddBtn">＋ Add song</button>
-        </div>
+      <div id="plqBody" style="display:none;">
         <div class="plq-list" id="plqList"></div>
       </div>
     </div>
@@ -1489,7 +1509,7 @@ function resolveSongId(){
 }
 let SONG_ID = resolveSongId();
 const _qs = new URLSearchParams(location.search);
-const PLAYLIST_ID = _qs.get('playlist');          // set when opened from a playlist
+let PLAYLIST_ID = _qs.get('playlist');          // set when opened from a playlist
 const AUTOPLAY_NEXT = _qs.get('autoplay') === '1'; // arrived via play / auto-advance
 let SONG = null;       // the current song's full data
 let SONG_TITLES = {};  // id -> zh title, for labeling cross-song vocab sources
@@ -3100,9 +3120,10 @@ function loadYouTubePlayer(autoplay, seekTo){
           }
         },
         onStateChange: (event) => {
+          plIsPlaying = (event.data === 1); renderPlayIcon();
           if(event.data === YT.PlayerState.PLAYING){ plHasPlayed = true; showQueueNote(''); }
           if(event.data === YT.PlayerState.ENDED){
-            if(loopOn){ ytPlayer.seekTo(0, true); ytPlayer.playVideo(); }
+            if(loopOn && barActive()){ ytPlayer.seekTo(0, true); ytPlayer.playVideo(); }
             else playNext();
           }
           if(followVideo && (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED)){
@@ -4063,7 +4084,7 @@ function renderPlaylistPop(msg){
     openNewPlaylistModal();
   });
 }
-function openNewPlaylistModal(){
+function openNewPlaylistModal(ids, after){
   let ov = document.getElementById('plModalOverlay');
   if(!ov){
     ov = document.createElement('div');
@@ -4092,14 +4113,17 @@ function openNewPlaylistModal(){
       create.disabled = true;
       const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
       if(error){ create.disabled = false; return; }
-      await sb.from('playlist_songs').upsert({ playlist_id: data.id, song_id: SONG_ID, position: 0 }, { onConflict: 'playlist_id,song_id' });
+      const songIds = (ov._ids && ov._ids.length) ? ov._ids : [SONG_ID];
+      await sb.from('playlist_songs').upsert(songIds.map((song_id, position) => ({ playlist_id: data.id, song_id, position })), { onConflict: 'playlist_id,song_id' });
       close();
       updatePlBtnLabel();
+      if(ov._after) ov._after(data, songIds);
       // Confirm quietly through the existing mastered-toast element's style
       const t = document.getElementById('masteredToast');
       if(t){ t.textContent = '\u2713 Saved to \u201c' + name + '\u201d'; t.style.display = 'block'; clearTimeout(t._pl); t._pl = setTimeout(() => { t.style.display = 'none'; }, 2600); }
     });
   }
+  ov._ids = ids || null; ov._after = after || null;
   const input = ov.querySelector('#plModalTitle');
   input.value = '';
   const create = ov.querySelector('#plModalCreate'); create.disabled = true; create.style.opacity = '.4';
@@ -4134,17 +4158,19 @@ let allSongsCache = null;
 let inPlaceSwitch = false;
 let switchAutoplay = false;
 let switchingSong = false;
+let shuffleOn = false;
+let shufflePlayed = new Set();   // songs already heard in this shuffle round
+let shuffleHistory = [];         // for Previous while shuffling
+let draftActive = false;   // user pressed "Start a playlist" (not saved yet)
+let plIsPlaying = false;
+function barActive(){ return !!(plQueue || userQueue.length || draftActive); }
 let loopOn = false; // repeat the current song; resets when you move to another song
 let autoplayOn = localStorage.getItem('litAutoplay') !== '0'; // on unless turned off
 function playedSet(){ try{ return new Set(JSON.parse(sessionStorage.getItem('litPlayed') || '[]')); }catch(e){ return new Set(); } }
 function markPlayed(id){
   try{ const s = playedSet(); s.add(id); sessionStorage.setItem('litPlayed', JSON.stringify([...s])); }catch(e){}
 }
-function syncAutoplayBtn(){
-  const b = document.getElementById('plqAuto'); if(!b) return;
-  b.textContent = '\u27f3 Autoplay ' + (autoplayOn ? 'on' : 'off');
-  b.classList.toggle('on', autoplayOn);
-}
+function syncAutoplayBtn(){ const b = document.getElementById('plqAuto'); if(b) b.classList.toggle('on', autoplayOn); }
 async function pickAutoplaySong(){
   const all = await getAllSongsForQueue();
   let pool = all.filter(s => s.id !== SONG_ID);
@@ -4170,21 +4196,31 @@ function queueSongUrl(id){
 }
 function currentInPlaylist(){ return !!(plQueue && plQueue[plIndex] && plQueue[plIndex].id === SONG_ID); }
 function peekNext(){
-  if(userQueue.length) return { id: userQueue[0].id, fromQueue: true };
-  if(plQueue && plIndex >= 0 && plIndex < plQueue.length - 1) return { id: plQueue[plIndex + 1].id, fromQueue: false };
+  if(userQueue.length){
+    const qi = shuffleOn ? Math.floor(Math.random() * userQueue.length) : 0;
+    return { id: userQueue[qi].id, fromQueue: true, qi };
+  }
+  if(plQueue){
+    if(shuffleOn){
+      const pool = plQueue.filter(s => s.id !== SONG_ID && !shufflePlayed.has(s.id));
+      if(!pool.length) return null;
+      return { id: pool[Math.floor(Math.random() * pool.length)].id, fromQueue: false };
+    }
+    if(plIndex >= 0 && plIndex < plQueue.length - 1) return { id: plQueue[plIndex + 1].id, fromQueue: false };
+  }
   return null;
 }
 async function playNext(){
   const n = peekNext();
   if(n){
-    if(n.fromQueue){ userQueue.shift(); saveUserQueue(); }
+    if(n.fromQueue){ userQueue.splice(n.qi, 1); saveUserQueue(); }
     switchToSong(n.id, { autoplay: true });
     return true;
   }
-  if(autoplayOn){
+  if(autoplayOn && barActive()){
     const s = await pickAutoplaySong();
     if(s){
-      showQueueNote('Autoplay: ' + s.zh + (s.en ? ' \u2014 ' + s.en : ''));
+      showQueueNote('Autoplay: ' + s.zh + (s.en ? ' — ' + s.en : ''));
       switchToSong(s.id, { autoplay: true });
       return true;
     }
@@ -4193,6 +4229,11 @@ async function playNext(){
   return false;
 }
 function playPrev(){
+  if(shuffleOn){
+    const id = shuffleHistory.pop();
+    if(id) switchToSong(id, { autoplay: true, noHistory: true });
+    return;
+  }
   if(currentInPlaylist() && plIndex > 0) switchToSong(plQueue[plIndex - 1].id, { autoplay: true });
 }
 function showQueueNote(msg){
@@ -4212,7 +4253,9 @@ async function switchToSong(id, opts){
   try{
     if(typeof closePopup === 'function') closePopup();
     loopOn = false;
+    if(shuffleOn && !opts.noHistory && SONG_ID && SONG_ID !== id) shuffleHistory.push(SONG_ID);
     SONG_ID = id;
+    shufflePlayed.add(id);
     if(opts.push !== false) history.pushState({ song: id }, '', songHref(id));
     try{ userNotes = JSON.parse(localStorage.getItem('notes_' + SONG_ID) || '{}'); }catch(e){ userNotes = {}; }
     lastFollowIdx = -2;
@@ -4258,43 +4301,61 @@ const qEsc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,
 
 function renderQueueBar(){
   const bar = document.getElementById('plQueueBar');
+  const startBtn = document.getElementById('plStartBtn');
   if(!bar) return;
   const hasPl = !!plQueue, hasQ = userQueue.length > 0;
-  bar.style.display = 'block';
-  const showTop = hasPl || hasQ;
-  document.getElementById('plqTop').style.display = showTop ? 'flex' : 'none';
+  const active = barActive();
+  startBtn.style.display = active ? 'none' : 'inline-block';
+  bar.style.display = active ? 'block' : 'none';
+  if(!active) return;
   const inPl = currentInPlaylist();
-  document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'Queue';
+  const isDraft = !hasPl;
+  document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'New playlist · not saved';
   const parts = [];
   if(hasPl) parts.push(inPl ? `Song ${plIndex + 1} of ${plQueue.length}` : `${plQueue.length} songs`);
-  if(hasQ) parts.push(`${userQueue.length} up next`);
-  document.getElementById('plqPos').textContent = parts.length ? parts.join(' · ') : 'Nothing queued yet';
+  else parts.push(`${1 + userQueue.length} song${userQueue.length ? 's' : ''}`);
+  if(hasPl && hasQ) parts.push(`${userQueue.length} up next`);
+  if(loopOn) parts.push('repeating');
+  document.getElementById('plqPos').textContent = parts.join(' · ');
+  document.getElementById('plqSave').style.display = isDraft ? '' : 'none';
   const prev = document.getElementById('plqPrev');
-  prev.style.display = hasPl ? '' : 'none';
-  prev.disabled = !(inPl && plIndex > 0);
+  prev.disabled = shuffleOn ? !shuffleHistory.length : !(inPl && plIndex > 0);
+  document.getElementById('plqShuffle').classList.toggle('on', shuffleOn);
   document.getElementById('plqNext').disabled = !peekNext() && !autoplayOn;
-  const loopBtn = document.getElementById('plqLoop');
-  loopBtn.textContent = '\ud83d\udd01 Loop' + (loopOn ? ' on' : '');
-  loopBtn.classList.toggle('on', loopOn);
-  if(loopOn) parts.push('looping');
-  document.getElementById('plqPos').textContent = parts.length ? parts.join(' \u00b7 ') : 'Nothing queued yet';
-  document.getElementById('plqToggle').textContent = queueOpen ? 'Queue ▴' : 'Queue ▾';
-  document.getElementById('plqBody').style.display = (!showTop || queueOpen) ? 'block' : 'none';
+  document.getElementById('plqLoop').classList.toggle('on', loopOn);
+  document.getElementById('plqAuto').classList.toggle('on', autoplayOn);
+  document.getElementById('plqToggle').innerHTML = queueOpen
+    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>'
+    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>';
+  document.getElementById('plqBody').style.display = queueOpen ? 'block' : 'none';
+  renderPlayIcon();
 
   let html = '';
-  if(hasQ){
-    html += `<div class="plq-sec"><span>Up next</span><button type="button" data-clear="1">Clear</button></div>`;
+  if(isDraft){
+    html += `<a class="plq-item current" href="${songHref(SONG_ID)}" data-cur="1"><span class="n">\u25b6</span><span><span class="zh">${qEsc(SONG ? SONG.zh : '')}</span> <span class="en">${qEsc(SONG ? (SONG.en || '') : '')}</span></span></a>`;
     html += userQueue.map((s, i) => `<div class="plq-row">
-      <a class="plq-item" href="${songHref(s.id)}" data-q="${i}"><span class="n">${i + 1}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
-      <button class="rm" type="button" data-rm="${i}" title="Remove from queue">✕</button></div>`).join('');
-  }
-  if(hasPl){
+      <a class="plq-item" href="${songHref(s.id)}" data-q="${i}"><span class="n">${i + 2}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
+      <button class="rm" type="button" data-rm="${i}" title="Remove">✕</button></div>`).join('');
+  } else {
+    if(hasQ){
+      html += `<div class="plq-sec"><span>Up next</span><button type="button" data-clear="1">Clear</button></div>`;
+      html += userQueue.map((s, i) => `<div class="plq-row">
+        <a class="plq-item" href="${songHref(s.id)}" data-q="${i}"><span class="n">${i + 1}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
+        <button class="rm" type="button" data-rm="${i}" title="Remove from queue">✕</button></div>`).join('');
+    }
     html += `<div class="plq-sec"><span>${qEsc(plName)}</span></div>`;
     html += plQueue.map((s, i) => `<a class="plq-item ${inPl && i === plIndex ? 'current' : ''}" href="${songHref(s.id)}" data-pl="${i}"><span class="n">${inPl && i === plIndex ? '▶' : i + 1}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>`).join('');
   }
   const listEl = document.getElementById('plqList');
   listEl.innerHTML = html;
   listEl.style.display = html ? '' : 'none';
+}
+function renderPlayIcon(){
+  const b = document.getElementById('plqPlay'); if(!b) return;
+  b.innerHTML = plIsPlaying
+    ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
+    : '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  b.title = plIsPlaying ? 'Pause' : 'Play';
 }
 
 async function getAllSongsForQueue(){
@@ -4380,6 +4441,33 @@ window.addEventListener('storage', (e) => {
   if(e.key === 'litQueue'){ try{ userQueue = JSON.parse(e.newValue || '[]'); }catch(err){ userQueue = []; } renderQueueBar(); }
 });
 document.getElementById('plqLoop').addEventListener('click', () => { loopOn = !loopOn; renderQueueBar(); });
+document.getElementById('plqShuffle').addEventListener('click', () => {
+  shuffleOn = !shuffleOn;
+  shufflePlayed = new Set([SONG_ID]);
+  shuffleHistory = [];
+  renderQueueBar();
+});
+document.getElementById('plStartBtn').addEventListener('click', () => { draftActive = true; queueOpen = true; renderQueueBar(); });
+document.getElementById('plqPlay').addEventListener('click', () => {
+  if(!ytPlayer || typeof ytPlayer.getPlayerState !== 'function'){ loadYouTubePlayer(true); return; }
+  if(ytPlayer.getPlayerState() === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+});
+document.getElementById('plqSave').addEventListener('click', async () => {
+  if(!currentUser){ openAuthModal(); return; }
+  const ids = [SONG_ID, ...userQueue.map(s => s.id)];
+  openNewPlaylistModal(ids, async (pl, savedIds) => {
+    const all = await getAllSongsForQueue();
+    const byId = {}; all.forEach(s => byId[s.id] = s);
+    if(SONG) byId[SONG_ID] = byId[SONG_ID] || { id: SONG_ID, zh: SONG.zh, en: SONG.en };
+    plQueue = savedIds.filter(id => byId[id]).map(id => ({ id, zh: byId[id].zh, en: byId[id].en || '' }));
+    plIndex = plQueue.findIndex(s => s.id === SONG_ID);
+    plName = pl.name; PLAYLIST_ID = pl.id; plQueueLoadedFor = currentUser.id;
+    userQueue = []; draftActive = false;
+    try{ localStorage.setItem('litQueue', '[]'); }catch(e){}
+    history.replaceState({ song: SONG_ID }, '', songHref(SONG_ID));
+    renderQueueBar();
+  });
+});
 document.getElementById('plqAuto').addEventListener('click', () => {
   autoplayOn = !autoplayOn;
   try{ localStorage.setItem('litAutoplay', autoplayOn ? '1' : '0'); }catch(e){}
