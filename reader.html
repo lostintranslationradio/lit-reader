@@ -1918,7 +1918,8 @@ function renderSimpleMarkdown(text){
   return escaped
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/\|\|(.+?)\|\|/g, '<span class="spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>');
+    .replace(/\|\|(.+?)\|\|/g, '<span class="spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>')
+    .replace(/\r?\n/g, '<br>');
 }
 
 function parseClassifiers(text){
@@ -3269,12 +3270,21 @@ function jumpToLine(start){
 let autoScrolling = false;
 let autoScrollTimer = null;
 
+// How far ahead of the player's reported time to look when picking the
+// active line. YouTube's getCurrentTime() trails what you actually hear a
+// little, and the old 400ms poll added up to another 0.4s of lag on top.
+const FOLLOW_LEAD_SECONDS = 0.3;
+let lastFollowIdx = -2;
+
 function startFollowing(){
   if(followInterval) return;
+  lastFollowIdx = -2;
   followInterval = setInterval(() => {
     if(!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
-    const t = ytPlayer.getCurrentTime();
+    const t = ytPlayer.getCurrentTime() + FOLLOW_LEAD_SECONDS;
     const idx = findActiveLineIndex(t);
+    if(idx === lastFollowIdx) return; // nothing changed — don't re-scroll every tick
+    lastFollowIdx = idx;
     document.querySelectorAll('.line-block.active-line').forEach(el => el.classList.remove('active-line'));
     if(idx >= 0){
       const blocks = document.querySelectorAll('.line-block');
@@ -3289,7 +3299,7 @@ function startFollowing(){
         autoScrollTimer = setTimeout(() => { autoScrolling = false; }, 700);
       }
     }
-  }, 400);
+  }, 100);
 }
 
 function stopFollowing(){
@@ -4143,3 +4153,4 @@ window.addEventListener('popstate', () => {
 <script async id="netlify-rum-container" src="/.netlify/scripts/rum" data-netlify-rum-site-id="a8136fc7-1bf3-4a8a-91b3-53a7b5eb4cc1" data-netlify-deploy-branch="main" data-netlify-deploy-context="production" data-netlify-cwv-token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaXRlX2lkIjoiYTgxMzZmYzctMWJmMy00YThhLTkxYjMtNTNhN2I1ZWI0Y2MxIiwiYWNjb3VudF9pZCI6IjZhNTI5N2RlY2ZkNmQ5YmRkMmRmNzgwNSIsImRlcGxveV9pZCI6IjZhOTRlZjk1MDQyZDBlMDAwODU5ZGQxMSIsImlzc3VlciI6Im5mc2VydmVyIn0.jkkq58BVeTT2Oy--GyFvRVTBkZj6TvSs5tvY3_uIhmQ"></script>
 </body>
 </html>
+<script async id="netlify-rum-container" src="/.netlify/scripts/rum" data-netlify-rum-site-id="a8136fc7-1bf3-4a8a-91b3-53a7b5eb4cc1" data-netlify-deploy-branch="main" data-netlify-deploy-context="production" data-netlify-cwv-token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaXRlX2lkIjoiYTgxMzZmYzctMWJmMy00YThhLTkxYjMtNTNhN2I1ZWI0Y2MxIiwiYWNjb3VudF9pZCI6IjZhNTI5N2RlY2ZkNmQ5YmRkMmRmNzgwNSIsImRlcGxveV9pZCI6IjZhYjg0MDg0NTEwYzA1MDAwODc4NjZkMCIsImlzcyI6Im5ldGxpZnkifQ.aXnxhRQ3W_uwtZu42ncEYg7n5X1e-Jo_DZr4XJRlkb4"></script>
