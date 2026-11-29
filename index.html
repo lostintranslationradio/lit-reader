@@ -592,7 +592,10 @@
         <a class='about-q' href='/about' id='aboutLink' title='About'>?</a>
       </div>
     </div>
-    <button class="creator-link" id="creatorLink">Sign In</button>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a class="creator-link" id="myAccountLink" href="/account" style="display:none; text-decoration:none;">My Account</a>
+      <button class="creator-link" id="creatorLink">Sign In</button>
+    </div>
   </div>
 </header>
 
@@ -824,6 +827,7 @@ function render(){
 
   document.getElementById('draftChip').style.display = creatorMode ? 'inline-block' : 'none';
   document.getElementById('statusChips').style.display = creatorMode ? 'flex' : 'none';
+  document.getElementById('myAccountLink').style.display = currentUser ? 'inline-block' : 'none';
   document.getElementById('addSongLink').style.display = creatorMode ? 'flex' : 'none';
 }
 

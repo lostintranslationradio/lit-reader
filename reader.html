@@ -1179,6 +1179,7 @@
       </div>
     </div>
     <div style="justify-self:end; display:flex; gap:8px;">
+      <a class='library-btn' href='/account' id='myAccountLink' style='display:none;'>My Account</a>
       <a class='library-btn' href='/how-to-use' id='howToUseLink'>How to Use</a>
     </div>
   </div>
@@ -1191,6 +1192,10 @@
     <div class="reader-heading" id="readerHeading">
       <span><span id="readerHeadingZh"></span><span id="readerHeadingEn"></span></span>
       <a id="readerEditLink" href="#" style="display:none;" title="Edit this song">✎ Edit</a>
+      <span id="plWrap" style="display:none; position:relative; margin-left:10px; vertical-align:middle;">
+        <button id="plBtn" class="library-btn" style="cursor:pointer; font-size:11px;" title="Add this song to a playlist">＋ Playlist</button>
+        <div id="plPop" style="display:none; position:absolute; top:100%; left:0; z-index:80; min-width:220px; margin-top:6px; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); font-family:'Inter',sans-serif; font-size:13px; font-weight:400;"></div>
+      </span>
       <button id="mobileSettingsFab" title="Settings">⚙️</button>
     </div>
     <div class="reader-sub" id="readerSub"></div>
@@ -3353,6 +3358,7 @@ function refreshCreatorEditLink(){
   const link = document.getElementById('readerEditLink');
   if(!link) return;
   link.style.display = (currentProfile && currentProfile.is_creator) ? 'inline-block' : 'none';
+  refreshAccountUI();
 }
 
 function refreshVocabAuthUI(){
@@ -3910,6 +3916,78 @@ async function saveUserNote(hanzi, text){
   }
 }
 
+
+// ===== Playlists: "＋ Playlist" button on the song page =====
+// Signed-in only. Playlists themselves are managed on the My Account page.
+let plData = null; // [{id, name, has}]
+async function loadPlaylistsForSong(){
+  const [pl, ps] = await Promise.all([
+    sb.from('playlists').select('id,name').order('created_at'),
+    sb.from('playlist_songs').select('playlist_id').eq('song_id', SONG_ID)
+  ]);
+  if(pl.error){ plData = null; return false; }
+  const has = new Set((ps.data || []).map(r => r.playlist_id));
+  plData = (pl.data || []).map(p => ({ id: p.id, name: p.name, has: has.has(p.id) }));
+  return true;
+}
+function renderPlaylistPop(msg){
+  const pop = document.getElementById('plPop');
+  const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  if(!plData){
+    pop.innerHTML = '<div style="color:var(--text-dim)">Playlists aren\u2019t set up yet.</div>';
+    return;
+  }
+  pop.innerHTML = (plData.length ? plData.map(p => `
+      <label style="display:flex; gap:8px; align-items:center; padding:5px 2px; cursor:pointer;">
+        <input type="checkbox" data-pl="${p.id}" ${p.has ? 'checked' : ''}> <span>${esc(p.name)}</span>
+      </label>`).join('') : '<div style="color:var(--text-dim); margin-bottom:6px;">No playlists yet.</div>') + `
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <input type="text" id="plNewName" placeholder="New playlist" maxlength="60"
+          style="flex:1; min-width:0; background:var(--surface-raised); border:1px solid var(--rule); border-radius:4px; padding:6px 8px; color:var(--text); font-size:12px; outline:none;">
+        <button id="plNewBtn" class="library-btn" style="cursor:pointer;">Add</button>
+      </div>
+      ${msg ? `<div style="color:var(--accent); font-size:11px; margin-top:6px;">${esc(msg)}</div>` : ''}
+      <a href="/account" style="display:block; margin-top:8px; font-size:11px; color:var(--text-dim);">Manage playlists \u2192</a>`;
+  pop.querySelectorAll('input[data-pl]').forEach(cb => cb.addEventListener('change', async () => {
+    const p = plData.find(x => x.id === cb.dataset.pl);
+    if(cb.checked){
+      const { error } = await sb.from('playlist_songs').insert({ playlist_id: p.id, song_id: SONG_ID, position: 9999 });
+      if(error){ cb.checked = false; return; }
+    } else {
+      const { error } = await sb.from('playlist_songs').delete().eq('playlist_id', p.id).eq('song_id', SONG_ID);
+      if(error){ cb.checked = true; return; }
+    }
+    p.has = cb.checked;
+  }));
+  document.getElementById('plNewBtn').addEventListener('click', async () => {
+    const input = document.getElementById('plNewName');
+    const name = input.value.trim(); if(!name) return;
+    const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
+    if(error) return;
+    await sb.from('playlist_songs').insert({ playlist_id: data.id, song_id: SONG_ID, position: 0 });
+    plData.push({ id: data.id, name: data.name, has: true });
+    renderPlaylistPop('Added to \u201c' + name + '\u201d');
+  });
+}
+document.getElementById('plBtn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const pop = document.getElementById('plPop');
+  if(pop.style.display === 'block'){ pop.style.display = 'none'; return; }
+  pop.style.display = 'block';
+  pop.innerHTML = '<div style="color:var(--text-dim)">Loading\u2026</div>';
+  await loadPlaylistsForSong();
+  renderPlaylistPop();
+});
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('plWrap');
+  if(wrap && !wrap.contains(e.target)) document.getElementById('plPop').style.display = 'none';
+});
+function refreshAccountUI(){
+  const signedIn = !!currentUser;
+  document.getElementById('myAccountLink').style.display = signedIn ? '' : 'none';
+  document.getElementById('plWrap').style.display = (signedIn && SONG && SONG.status !== 'draft') ? 'inline-block' : 'none';
+}
+
 window.onAuthSuccess = async function(user){
   currentUser = user;
   currentProfile = await authGetProfile(user.id);
@@ -4041,6 +4119,7 @@ async function init(){
       if (twitterImageEl) twitterImageEl.setAttribute('content', SONG.video_thumbnail_url);
     }
     document.getElementById('readerEditLink').href = `creator/add-song.html?edit=${encodeURIComponent(SONG_ID)}`;
+    refreshAccountUI();
     refreshCreatorEditLink();
     document.getElementById('howToUseLink').href = `how-to-use.html?from=${encodeURIComponent(SONG_ID)}`;
     document.getElementById('readerHeadingZh').textContent = SONG.zh;

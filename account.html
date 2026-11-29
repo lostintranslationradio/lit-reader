@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Account — Lost In Translation</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&family=Noto+Serif+SC:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf8f3; --surface:#ffffff; --surface-raised:#f1efe6; --rule:#ddd7c8;
+  --text:#262420; --text-dim:#79766c; --accent:#b8863a;
+  --hsk1:#4f8a70; --hsk2:#3f6fd1; --hsk3:#7c5ec9; --hsk4:#c94a70; --hsk5:#c85f28; --hsk6:#a83440; --hsk79:#1f8f83; --beyond:#111111;
+  --font-brand:'Changa One','Noto Serif SC',serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#17160f; --surface:#1f1d15; --surface-raised:#2a281d; --rule:#3a3728; --text:#ece8da; --text-dim:#9a9684; --beyond:#e8e4d4; }
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+a{color:inherit;}
+header{border-bottom:1px solid var(--rule);padding:14px 18px;}
+.header-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:14px;justify-content:space-between;}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);}
+.title{font-family:var(--font-brand);font-size:20px;}
+.pill{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);background:none;border:1px solid var(--rule);border-radius:20px;padding:7px 14px;cursor:pointer;text-decoration:none;white-space:nowrap;}
+.pill:hover{border-color:var(--accent);color:var(--text);}
+.pill.primary{border-color:var(--accent);color:var(--accent);}
+.pill.danger:hover{border-color:var(--hsk4);color:var(--hsk4);}
+main{max-width:900px;margin:0 auto;padding:20px 18px 80px;}
+.hello{font-size:13px;color:var(--text-dim);margin:0 0 16px;}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--rule);padding-bottom:12px;}
+.tab{font-family:'JetBrains Mono',monospace;font-size:11px;padding:7px 14px;border-radius:20px;border:1px solid var(--rule);background:none;color:var(--text-dim);cursor:pointer;}
+.tab.active{border-color:var(--accent);color:var(--accent);background:rgba(184,134,58,.12);}
+.tab .n{opacity:.7;margin-left:4px;}
+.panel{display:none;} .panel.active{display:block;}
+.empty{color:var(--text-dim);font-size:13px;padding:24px 0;text-align:center;line-height:1.6;}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;margin-bottom:8px;}
+.row .grow{flex:1;min-width:0;}
+.hz{font-family:'Noto Serif SC',serif;font-size:20px;font-weight:600;min-width:56px;}
+.py{font-size:12px;color:var(--text-dim);}
+.gl{font-size:13px;}
+.small{font-size:11px;color:var(--text-dim);}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.sec-head h2{margin:0;font-size:14px;font-weight:600;}
+input[type=text]{background:var(--surface-raised);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;color:var(--text);font-size:13px;outline:none;font-family:inherit;}
+input[type=text]:focus{border-color:var(--accent);}
+.pl{background:var(--surface);border:1px solid var(--rule);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+.pl-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
+.pl-head .name{font-weight:600;font-size:14px;flex:1;}
+.pl-body{display:none;border-top:1px solid var(--rule);padding:10px 12px;}
+.pl.open .pl-body{display:block;}
+.song-row{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--rule);}
+.song-row:last-of-type{border-bottom:none;}
+.song-row .zh{font-family:'Noto Serif SC',serif;font-weight:600;font-size:15px;}
+.song-row a.grow{text-decoration:none;}
+.icon-btn{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px;padding:4px 6px;}
+.icon-btn:hover{color:var(--text);}
+.pl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.picker{margin-top:10px;border:1px solid var(--rule);border-radius:8px;padding:10px;background:var(--surface-raised);}
+.picker-list{max-height:220px;overflow:auto;margin-top:8px;}
+.pick-item{display:flex;justify-content:space-between;gap:8px;padding:6px 4px;font-size:13px;cursor:pointer;border-radius:4px;}
+.pick-item:hover{background:var(--surface);}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+.box-pips{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);}
+/* practice */
+.aspects{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.aspect{flex:1;min-width:130px;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--text);font-family:inherit;}
+.aspect:hover{border-color:var(--accent);}
+.aspect b{display:block;font-size:13px;margin-bottom:2px;}
+.aspect span{font-size:11px;color:var(--text-dim);}
+.fc-card{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:36px 20px;text-align:center;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:8px;cursor:pointer;}
+.fc-card.back{cursor:default;}
+.fc-front{font-family:'Noto Serif SC',serif;font-size:44px;font-weight:600;}
+.fc-front.txt{font-family:'Inter',sans-serif;font-size:20px;font-weight:500;}
+.fc-hint{font-size:11px;color:var(--text-dim);margin-top:8px;}
+.fc-progress{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:10px;}
+.rate{display:flex;gap:8px;margin-top:12px;}
+.rate button{flex:1;font-family:'Inter',sans-serif;font-size:12px;padding:11px 6px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--text);cursor:pointer;}
+.rate .r-forgot:hover{border-color:var(--hsk4);color:var(--hsk4);}
+.rate .r-vague:hover{border-color:var(--hsk5);color:var(--hsk5);}
+.rate .r-ok:hover{border-color:var(--hsk1);color:var(--hsk1);}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--accent);color:var(--accent);padding:10px 16px;border-radius:8px;font-size:12px;z-index:50;display:none;}
+.gate{text-align:center;padding:60px 20px;}
+.gate p{color:var(--text-dim);font-size:14px;margin-bottom:16px;}
+@media(max-width:560px){ .rate{flex-direction:column;} .fc-front{font-size:36px;} }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/auth.js"></script>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a class="pill" href="/">← Library</a>
+    <div style="text-align:center">
+      <div class="eyebrow">my account</div>
+      <div class="title">Lost in Translation Radio</div>
+    </div>
+    <button class="pill" id="signOutBtn" style="visibility:hidden">Sign Out</button>
+  </div>
+</header>
+
+<main id="gate" class="gate" style="display:none;">
+  <p>Sign in to see your playlists, saved vocabulary and practice.</p>
+  <button class="pill primary" id="gateSignIn">Sign In / Create Account</button>
+</main>
+
+<main id="app" style="display:none;">
+  <p class="hello" id="hello"></p>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="playlists">Playlists<span class="n" id="nPlaylists"></span></button>
+    <button class="tab" data-tab="saved">Saved vocabulary<span class="n" id="nSaved"></span></button>
+    <button class="tab" data-tab="mastered">Mastered<span class="n" id="nMastered"></span></button>
+    <button class="tab" data-tab="practice">Practice<span class="n" id="nDue"></span></button>
+  </div>
+
+  <section class="panel active" id="panel-playlists">
+    <div class="sec-head">
+      <h2>Your playlists</h2>
+      <form id="newPlForm" style="display:flex;gap:6px;">
+        <input type="text" id="newPlName" placeholder="New playlist name" maxlength="60">
+        <button class="pill primary" type="submit">Create</button>
+      </form>
+    </div>
+    <div id="playlists"></div>
+  </section>
+
+  <section class="panel" id="panel-saved">
+    <div class="sec-head"><h2>Words you're learning</h2><span class="small" id="savedHint"></span></div>
+    <div id="savedList"></div>
+  </section>
+
+  <section class="panel" id="panel-mastered">
+    <div class="sec-head"><h2>Words you know</h2><span class="small">Reaching the last review box for characters marks a word as mastered automatically.</span></div>
+    <div id="masteredList"></div>
+  </section>
+
+  <section class="panel" id="panel-practice">
+    <div id="practiceHome"></div>
+    <div id="practiceSession" style="display:none;"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+let currentUser = null;
+let SONGS = {};            // id -> {id, zh, en, artist}
+let playlists = [];        // [{id, name, songs:[song_id...]}]
+let savedWords = [];       // rows from saved_words
+let knownSet = new Set();  // hanzi from known_words
+let progress = {};         // "hanzi::aspect" -> {box,next_review}
+let DICT = null;
+
+const BOX_INTERVAL_DAYS = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
+const ASPECTS = {
+  h: { label: 'Characters', desc: 'See the word, recall pinyin + meaning' },
+  p: { label: 'Pinyin',     desc: 'See the pinyin, recall the word' },
+  g: { label: 'Definition', desc: 'See the meaning, recall the word' }
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fcKey = (h,a) => h + '::' + a;
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.style.display='none'; }, 3000);
+}
+function glossText(g){
+  const arr = Array.isArray(g) ? g : (g ? [g] : []);
+  return arr.slice(0,3).join('; ');
+}
+function wordColorVar(w){
+  if(w.kind === 'construction') return '--accent';
+  if(w.kind === 'vocabulary') return '--hsk2';
+  const h = w.hsk || 0;
+  return h >= 7 ? '--hsk79' : h >= 1 ? '--hsk' + h : '--beyond';
+}
+function artistText(a){ return Array.isArray(a) ? a.join(', ') : (a || ''); }
+
+injectAuthModal();
+window.onAuthSuccess = async (user) => { currentUser = user; await boot(); };
+authOnChange(async (user) => {
+  if((user && !currentUser) || (!user && currentUser)){ currentUser = user; await boot(); }
+});
+$('gateSignIn').addEventListener('click', () => openAuthModal());
+$('signOutBtn').addEventListener('click', async () => { await authSignOut(); location.href = '/'; });
+
+(async function init(){
+  currentUser = await authGetUser();
+  await boot();
+})();
+
+async function boot(){
+  const signedIn = !!currentUser;
+  $('gate').style.display = signedIn ? 'none' : 'block';
+  $('app').style.display = signedIn ? 'block' : 'none';
+  $('signOutBtn').style.visibility = signedIn ? 'visible' : 'hidden';
+  if(!signedIn) return;
+  const profile = await authGetProfile(currentUser.id);
+  $('hello').textContent = profile && profile.username ? `Signed in as ${profile.username}` : 'Signed in';
+  await loadAll();
+  renderAll();
+}
+
+async function loadAll(){
+  const [songsR, plR, plsR, savedR, knownR, progR] = await Promise.all([
+    sb.from('songs').select('id,zh,en,artist,status').eq('status','published'),
+    sb.from('playlists').select('*').order('created_at'),
+    sb.from('playlist_songs').select('*').order('position'),
+    sb.from('saved_words').select('*').eq('user_id', currentUser.id).order('created_at', { ascending:false }),
+    sb.from('known_words').select('hanzi').eq('user_id', currentUser.id),
+    sb.from('flashcard_progress').select('*').eq('user_id', currentUser.id)
+  ]);
+  SONGS = {};
+  (songsR.data || []).forEach(s => SONGS[s.id] = s);
+  if(plR.error) console.warn('playlists table missing? Run migrations/2026-11-add-playlists.sql', plR.error);
+  const byPl = {};
+  (plsR.data || []).forEach(r => (byPl[r.playlist_id] = byPl[r.playlist_id] || []).push(r.song_id));
+  playlists = (plR.data || []).map(p => ({ id:p.id, name:p.name, songs: byPl[p.id] || [] }));
+  savedWords = savedR.data || [];
+  knownSet = new Set((knownR.data || []).map(r => r.hanzi));
+  progress = {};
+  (progR.data || []).forEach(r => progress[fcKey(r.hanzi, r.aspect)] = { box:r.box, next_review:r.next_review });
+}
+
+async function getDict(){
+  if(DICT) return DICT;
+  try{ DICT = await (await fetch('data/dictionary.json')).json(); }catch(e){ DICT = {}; }
+  return DICT;
+}
+
+function renderAll(){
+  renderPlaylists(); renderSaved(); renderMastered(); renderPracticeHome();
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + t.dataset.tab));
+  if(t.dataset.tab === 'practice' && $('practiceSession').style.display === 'none') renderPracticeHome();
+}));
+function switchTab(name){ document.querySelector(`.tab[data-tab="${name}"]`).click(); }
+if(location.hash === '#practice' || location.hash === '#saved' || location.hash === '#mastered'){
+  window.addEventListener('load', () => switchTab(location.hash.slice(1)));
+}
+
+/* ---------- playlists ---------- */
+const openPl = new Set();
+function renderPlaylists(){
+  $('nPlaylists').textContent = playlists.length ? playlists.length : '';
+  const el = $('playlists');
+  if(!playlists.length){
+    el.innerHTML = `<div class="empty">No playlists yet.<br>Create one above, then add songs here — or from the “＋ Playlist” button on any song page.</div>`;
+    return;
+  }
+  el.innerHTML = playlists.map(p => {
+    const songs = p.songs.filter(id => SONGS[id]);
+    const first = songs[0];
+    return `<div class="pl ${openPl.has(p.id) ? 'open':''}" data-id="${p.id}">
+      <div class="pl-head" data-act="toggle">
+        <span class="name">${esc(p.name)}</span>
+        <span class="small">${songs.length} song${songs.length===1?'':'s'}</span>
+        ${first ? `<a class="pill primary" href="song/${encodeURIComponent(first)}.html" data-act="play" onclick="event.stopPropagation()">▶ Play</a>` : ''}
+      </div>
+      <div class="pl-body">
+        ${songs.length ? songs.map((id,i) => { const s = SONGS[id]; return `
+          <div class="song-row">
+            <a class="grow" href="song/${encodeURIComponent(id)}.html">
+              <div class="zh">${esc(s.zh)} ${s.en ? `<span class="small" style="font-family:Inter">${esc(s.en)}</span>`:''}</div>
+              <div class="small">${esc(artistText(s.artist))}</div>
+            </a>
+            <button class="icon-btn" data-act="up" data-song="${esc(id)}" title="Move up" ${i===0?'disabled style="opacity:.3"':''}>↑</button>
+            <button class="icon-btn" data-act="down" data-song="${esc(id)}" title="Move down" ${i===songs.length-1?'disabled style="opacity:.3"':''}>↓</button>
+            <button class="icon-btn" data-act="remove" data-song="${esc(id)}" title="Remove">✕</button>
+          </div>`; }).join('') : `<div class="empty" style="padding:10px 0">Empty playlist.</div>`}
+        <div class="pl-actions">
+          <button class="pill" data-act="addsongs">＋ Add songs</button>
+          <button class="pill" data-act="rename">Rename</button>
+          <button class="pill danger" data-act="delete">Delete</button>
+        </div>
+        <div class="picker" style="display:none;"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+$('newPlForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('newPlName').value.trim();
+  if(!name) return;
+  const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
+  if(error){ toast('Could not create playlist — has the SQL migration been run?'); console.error(error); return; }
+  playlists.push({ id:data.id, name:data.name, songs:[] });
+  openPl.add(data.id);
+  $('newPlName').value = '';
+  renderPlaylists();
+});
+
+$('playlists').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]'); if(!btn) return;
+  const card = btn.closest('.pl'); const pl = playlists.find(p => p.id === card.dataset.id); if(!pl) return;
+  const act = btn.dataset.act;
+  if(act === 'play') return;
+  if(act === 'toggle'){ openPl.has(pl.id) ? openPl.delete(pl.id) : openPl.add(pl.id); card.classList.toggle('open'); return; }
+  if(act === 'rename'){
+    const name = prompt('Rename playlist', pl.name); if(!name || !name.trim()) return;
+    const { error } = await sb.from('playlists').update({ name: name.trim() }).eq('id', pl.id);
+    if(!error){ pl.name = name.trim(); renderPlaylists(); }
+  } else if(act === 'delete'){
+    if(!confirm(`Delete “${pl.name}”? The songs themselves aren't affected.`)) return;
+    const { error } = await sb.from('playlists').delete().eq('id', pl.id);
+    if(!error){ playlists = playlists.filter(p => p !== pl); renderPlaylists(); }
+  } else if(act === 'remove'){
+    const id = btn.dataset.song;
+    const { error } = await sb.from('playlist_songs').delete().eq('playlist_id', pl.id).eq('song_id', id);
+    if(!error){ pl.songs = pl.songs.filter(s => s !== id); renderPlaylists(); }
+  } else if(act === 'up' || act === 'down'){
+    const id = btn.dataset.song; const i = pl.songs.indexOf(id); const j = act === 'up' ? i-1 : i+1;
+    if(i < 0 || j < 0 || j >= pl.songs.length) return;
+    [pl.songs[i], pl.songs[j]] = [pl.songs[j], pl.songs[i]];
+    renderPlaylists();
+    await sb.from('playlist_songs').upsert(pl.songs.map((song_id, position) => ({ playlist_id: pl.id, song_id, position })), { onConflict: 'playlist_id,song_id' });
+  } else if(act === 'addsongs'){
+    openPicker(card, pl);
+  }
+});
+
+function openPicker(card, pl){
+  const picker = card.querySelector('.picker');
+  picker.style.display = 'block';
+  picker.innerHTML = `<input type="text" placeholder="Search your library…" style="width:100%"><div class="picker-list"></div>`;
+  const input = picker.querySelector('input'); const list = picker.querySelector('.picker-list');
+  function draw(){
+    const q = input.value.trim().toLowerCase();
+    const items = Object.values(SONGS).filter(s => !pl.songs.includes(s.id) &&
+      (!q || (s.zh + ' ' + (s.en||'') + ' ' + artistText(s.artist)).toLowerCase().includes(q)));
+    list.innerHTML = items.length ? items.map(s => `<div class="pick-item" data-id="${esc(s.id)}"><span>${esc(s.zh)} <span class="small">${esc(s.en||'')}</span></span><span class="small">${esc(artistText(s.artist))}</span></div>`).join('')
+      : `<div class="small" style="padding:8px">No more songs to add.</div>`;
+  }
+  input.addEventListener('input', draw); draw(); input.focus();
+  list.addEventListener('click', async (e) => {
+    const item = e.target.closest('.pick-item'); if(!item) return;
+    const id = item.dataset.id;
+    const { error } = await sb.from('playlist_songs').insert({ playlist_id: pl.id, song_id: id, position: pl.songs.length });
+    if(error){ toast('Could not add song'); return; }
+    pl.songs.push(id);
+    renderPlaylists();
+    const newCard = document.querySelector(`.pl[data-id="${pl.id}"]`); openPicker(newCard, pl);
+  });
+}
+
+/* ---------- saved vocabulary ---------- */
+function renderSaved(){
+  const learning = savedWords.filter(w => !knownSet.has(w.hanzi));
+  $('nSaved').textContent = learning.length ? learning.length : '';
+  $('savedHint').textContent = learning.length ? 'Tap ✕ to remove from your list.' : '';
+  $('savedList').innerHTML = learning.length ? learning.map(w => `
+    <div class="row">
+      <div class="hz" style="color:var(${wordColorVar(w)})">${esc(w.hanzi)}</div>
+      <div class="grow"><div class="py">${esc(w.pinyin||'')}</div><div class="gl">${esc(glossText(w.gloss))}</div></div>
+      <button class="icon-btn" data-h="${esc(w.hanzi)}" data-act="unsave" title="Remove">✕</button>
+    </div>`).join('') : `<div class="empty">Nothing saved yet.<br>Tap any word in a song and choose “Save” to collect it here.</div>`;
+}
+$('savedList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act="unsave"]'); if(!b) return;
+  const h = b.dataset.h;
+  const { error } = await sb.from('saved_words').delete().eq('user_id', currentUser.id).eq('hanzi', h);
+  if(!error){ savedWords = savedWords.filter(w => w.hanzi !== h); renderAll(); }
+});
+
+/* ---------- mastered ---------- */
+async function renderMastered(){
+  const list = [...knownSet];
+  $('nMastered').textContent = list.length ? list.length : '';
+  if(!list.length){ $('masteredList').innerHTML = `<div class="empty">No mastered words yet.<br>Words you mark as known — or reach the top review box for — show up here.</div>`; return; }
+  const dict = await getDict();
+  const savedMap = new Map(savedWords.map(w => [w.hanzi, w]));
+  $('masteredList').innerHTML = list.sort().map(h => {
+    const s = savedMap.get(h); const d = dict[h] || {};
+    const py = (s && s.pinyin) || d.p || ''; const gl = s ? glossText(s.gloss) : glossText(d.g);
+    return `<div class="row">
+      <div class="hz">${esc(h)}</div>
+      <div class="grow"><div class="py">${esc(py)}</div><div class="gl">${esc(gl)}</div></div>
+      <button class="pill" data-h="${esc(h)}" data-act="unmaster">Back to learning</button>
+    </div>`; }).join('');
+}
+$('masteredList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act="unmaster"]'); if(!b) return;
+  const h = b.dataset.h;
+  const { error } = await sb.from('known_words').delete().eq('user_id', currentUser.id).eq('hanzi', h);
+  if(!error){
+    knownSet.delete(h);
+    // Restart its review schedule so it actually comes back around.
+    for(const a of Object.keys(ASPECTS)){
+      delete progress[fcKey(h,a)];
+      await sb.from('flashcard_progress').delete().eq('user_id', currentUser.id).eq('hanzi', h).eq('aspect', a);
+    }
+    renderAll(); toast(`${h} moved back to learning`);
+  }
+});
+
+/* ---------- practice ---------- */
+function dueFor(aspect){
+  const now = new Date();
+  return savedWords.filter(w => {
+    const p = progress[fcKey(w.hanzi, aspect)];
+    return !p || new Date(p.next_review) <= now;
+  });
+}
+function renderPracticeHome(){
+  const totalDue = Object.keys(ASPECTS).reduce((n,a) => n + dueFor(a).length, 0);
+  $('nDue').textContent = totalDue ? totalDue : '';
+  $('practiceSession').style.display = 'none';
+  $('practiceHome').style.display = 'block';
+  if(!savedWords.length){
+    $('practiceHome').innerHTML = `<div class="empty">Save some words from a song first — they become your practice deck.</div>`;
+    return;
+  }
+  $('practiceHome').innerHTML = `
+    <div class="sec-head"><h2>Practice your saved words</h2><span class="small">${savedWords.length} in your deck · same schedule as the in-song flashcards</span></div>
+    <div class="aspects">${Object.entries(ASPECTS).map(([a,m]) => `
+      <button class="aspect" data-a="${a}"><b>${m.label}</b><span>${dueFor(a).length} due · ${m.desc}</span></button>`).join('')}</div>
+    <p class="small">Rate how well you knew each card — remembered words come back later and later (1, 3, 7, 14, then 30 days). Reaching the last box on Characters marks the word mastered.</p>`;
+}
+$('practiceHome').addEventListener('click', e => {
+  const b = e.target.closest('.aspect'); if(b) startPractice(b.dataset.a);
+});
+
+let session = null;
+function startPractice(aspect){
+  const queue = dueFor(aspect);
+  if(!queue.length){ toast('Nothing due for this skill right now'); return; }
+  session = { aspect, queue: queue.sort(() => Math.random() - .5), idx: 0, flipped: false, stats: { ok:0, vague:0, forgot:0 } };
+  $('practiceHome').style.display = 'none';
+  $('practiceSession').style.display = 'block';
+  drawCard();
+}
+function drawCard(){
+  const el = $('practiceSession'); const s = session;
+  if(s.idx >= s.queue.length){
+    el.innerHTML = `<div class="empty" style="padding:40px 0">
+      <b style="font-size:16px;color:var(--text)">Session complete</b><br><br>
+      ${s.stats.ok} remembered · ${s.stats.vague} vague · ${s.stats.forgot} forgot<br><br>
+      <button class="pill primary" id="doneBtn">Back to practice</button></div>`;
+    $('doneBtn').onclick = () => { renderAll(); };
+    return;
+  }
+  const w = s.queue[s.idx]; const gloss = glossText(w.gloss);
+  const front = s.aspect === 'p' ? esc(w.pinyin || '(no pinyin)') : s.aspect === 'g' ? esc(gloss || '(no definition)') : esc(w.hanzi);
+  const frontCls = s.aspect === 'h' ? 'fc-front' : 'fc-front txt';
+  const head = `<button class="pill" id="quitBtn" style="margin-bottom:12px">‹ Back</button>
+    <div class="fc-progress">${ASPECTS[s.aspect].label} · ${s.idx+1} of ${s.queue.length}</div>`;
+  if(!s.flipped){
+    el.innerHTML = `${head}<div class="fc-card" id="card"><div class="${frontCls}">${front}</div><div class="fc-hint">tap to reveal</div></div>`;
+    $('card').onclick = () => { s.flipped = true; drawCard(); };
+  } else {
+    el.innerHTML = `${head}<div class="fc-card back">
+        <div class="fc-front">${esc(w.hanzi)}</div>
+        <div class="py" style="font-size:15px">${esc(w.pinyin||'')}</div>
+        <div class="gl" style="font-size:15px">${esc(gloss)}</div>
+        ${w.note ? `<div class="small" style="margin-top:6px">${esc(w.note)}</div>` : ''}
+        <div><button class="pill" id="listenBtn" style="margin-top:6px">🔊 Listen</button></div>
+      </div>
+      <div class="rate">
+        <button class="r-forgot" data-r="forgot">Completely Forgot</button>
+        <button class="r-vague" data-r="vague">Vaguely Remember</button>
+        <button class="r-ok" data-r="remembered">Remembered</button>
+      </div>`;
+    $('listenBtn').onclick = () => speak(w.hanzi);
+    el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => rate(w, b.dataset.r));
+  }
+  $('quitBtn').onclick = () => renderAll();
+}
+function speak(text){
+  try{
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = .85;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+async function rate(w, rating){
+  const aspect = session.aspect;
+  const prev = progress[fcKey(w.hanzi, aspect)] || { box: 1 };
+  let box = prev.box;
+  if(rating === 'remembered'){ box = Math.min(prev.box + 1, 5); session.stats.ok++; }
+  else if(rating === 'forgot'){ box = 1; session.stats.forgot++; }
+  else session.stats.vague++;
+  const next = new Date(Date.now() + BOX_INTERVAL_DAYS[box] * 86400000).toISOString();
+  progress[fcKey(w.hanzi, aspect)] = { box, next_review: next };
+  sb.from('flashcard_progress').upsert({ user_id: currentUser.id, hanzi: w.hanzi, aspect, box, next_review: next, last_reviewed: new Date().toISOString() }, { onConflict: 'user_id,hanzi,aspect' });
+  if(aspect === 'h' && box === 5 && prev.box < 5 && !knownSet.has(w.hanzi)){
+    knownSet.add(w.hanzi);
+    sb.from('known_words').upsert({ user_id: currentUser.id, hanzi: w.hanzi }, { onConflict: 'user_id,hanzi' });
+    toast(`✓ ${w.hanzi} mastered!`);
+  }
+  session.idx++; session.flipped = false; drawCard();
+}
+</script>
+</body>
+</html>

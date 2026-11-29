@@ -9,6 +9,11 @@
   status = 200
 
 [[redirects]]
+  from = "/account"
+  to = "/account.html"
+  status = 200
+
+[[redirects]]
   from = "/song/*"
   to = "/.netlify/functions/song-page"
   status = 200
