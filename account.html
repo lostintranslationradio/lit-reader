@@ -278,12 +278,12 @@ function renderPlaylists(){
       <div class="pl-head" data-act="toggle">
         <span class="name">${esc(p.name)}</span>
         <span class="small">${songs.length} song${songs.length===1?'':'s'}</span>
-        ${first ? `<a class="pill primary" href="song/${encodeURIComponent(first)}.html" data-act="play" onclick="event.stopPropagation()">▶ Play</a>` : ''}
+        ${first ? `<a class="pill primary" href="song/${encodeURIComponent(first)}.html?playlist=${p.id}&autoplay=1" data-act="play" onclick="event.stopPropagation()">▶ Play</a>` : ''}
       </div>
       <div class="pl-body">
         ${songs.length ? songs.map((id,i) => { const s = SONGS[id]; return `
           <div class="song-row">
-            <a class="grow" href="song/${encodeURIComponent(id)}.html">
+            <a class="grow" href="song/${encodeURIComponent(id)}.html?playlist=${p.id}&autoplay=1">
               <div class="zh">${esc(s.zh)} ${s.en ? `<span class="small" style="font-family:Inter">${esc(s.en)}</span>`:''}</div>
               <div class="small">${esc(artistText(s.artist))}</div>
             </a>

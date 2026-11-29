@@ -265,6 +265,13 @@
     align-items:center;
     gap:8px;
   }
+  .sort-flip{
+    font-family:'JetBrains Mono',monospace; font-size:15px; line-height:1;
+    background:none; border:1px solid var(--rule); border-radius:8px;
+    color:var(--text-dim); cursor:pointer; padding:6px 9px;
+  }
+  .sort-flip:hover{ border-color:var(--accent); color:var(--text); }
+  .sort-flip.on{ border-color:var(--accent); color:var(--accent); background:rgba(184,134,58,.12); }
   .sort select{
     background:var(--surface);
     border:1px solid var(--rule);
@@ -649,6 +656,7 @@
         <option value="year">Year (newest first)</option>
         <option value="difficulty">Difficulty (easy → hard)</option>
       </select>
+      <button type="button" id="sortFlip" class="sort-flip" title="Reverse sort order" aria-label="Reverse sort order">⇵</button>
     </div>
   </div>
 </div>
@@ -676,7 +684,7 @@ let currentUser = null;
 const HSK_VAR = {1:'--hsk1',2:'--hsk2',3:'--hsk3',4:'--hsk4',5:'--hsk5',6:'--hsk6',7:'--hsk79',8:'--hsk79',9:'--hsk79',none:'--beyond'};
 const COVER_HUES = ['#4f8a70','#3f6fd1','#7c5ec9','#c94a70','#c85f28'];
 
-let state = { q:'', status:'all', sort:'recent', view: localStorage.getItem('libraryView') || 'grid' };
+let state = { q:'', status:'all', sort:'recent', reverse:false, view: localStorage.getItem('libraryView') || 'grid' };
 
 function artistChipsHTML(artists){
   const list = Array.isArray(artists) ? artists : (artists ? [artists] : []);
@@ -738,6 +746,7 @@ function sortSongs(list){
   else if(state.sort === 'year') l.sort((a,b)=> (b.year || 0) - (a.year || 0));
   else if(state.sort === 'difficulty') l.sort((a,b)=> a.avgDifficulty - b.avgDifficulty);
   else l.sort((a,b)=> b.added - a.added);
+  if(state.reverse) l.reverse();
   return l;
 }
 
@@ -840,7 +849,7 @@ function renderList(list){
 function render(){
   const filtered = sortSongs(manifest.filter(matches));
 
-  lastFilteredIds = filtered.filter(x => x.status === 'published').map(x => x.id);
+  lastFilteredIds = filtered.filter(isEffectivelyPublished).map(x => x.id);
   const countLine = document.getElementById('countLine');
   countLine.textContent = `${filtered.length} song${filtered.length===1?'':'s'}`;
   if(currentUser && lastFilteredIds.length > 1 && state.q.trim()){
@@ -877,8 +886,24 @@ document.getElementById('searchInput').addEventListener('input', e=>{
   syncUrl();
   render();
 });
+const SORT_LABELS = {
+  recent:     ['Recently added', 'Oldest added'],
+  title:      ['Title (A–Z)', 'Title (Z–A)'],
+  year:       ['Year (newest first)', 'Year (oldest first)'],
+  difficulty: ['Difficulty (easy → hard)', 'Difficulty (hard → easy)']
+};
+function syncSortUI(){
+  const sel = document.getElementById('sortSelect');
+  [...sel.options].forEach(o => { o.textContent = SORT_LABELS[o.value][state.reverse ? 1 : 0]; });
+  document.getElementById('sortFlip').classList.toggle('on', state.reverse);
+}
 document.getElementById('sortSelect').addEventListener('change', e=>{
   state.sort = e.target.value;
+  render();
+});
+document.getElementById('sortFlip').addEventListener('click', ()=>{
+  state.reverse = !state.reverse;
+  syncSortUI();
   render();
 });
 document.querySelectorAll('#statusChips .chip').forEach(chip=>{
@@ -904,7 +929,7 @@ injectAuthModal();
 // ===== Add songs to a playlist (single song, or everything the current search matches) =====
 let lastFilteredIds = [];
 function plAddBtn(song){
-  if(!currentUser || song.status !== 'published') return '';
+  if(!currentUser || !isEffectivelyPublished(song)) return '';
   return `<button class="pl-add-btn" type="button" title="Add to playlist" onclick="event.preventDefault(); event.stopPropagation(); openAddToPlaylist(['${song.id}']);">＋</button>`;
 }
 function aplToast(msg){
