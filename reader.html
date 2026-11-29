@@ -4015,6 +4015,7 @@ function renderPlaylistPop(msg){
       if(error){ cb.checked = true; return; }
     }
     p.has = cb.checked;
+    updatePlBtnLabel();
   }));
   document.getElementById('plNewBtn').addEventListener('click', () => {
     document.getElementById('plPop').style.display = 'none';
@@ -4052,6 +4053,7 @@ function openNewPlaylistModal(){
       if(error){ create.disabled = false; return; }
       await sb.from('playlist_songs').insert({ playlist_id: data.id, song_id: SONG_ID, position: 0 });
       close();
+      updatePlBtnLabel();
       // Confirm quietly through the existing mastered-toast element's style
       const t = document.getElementById('masteredToast');
       if(t){ t.textContent = '\u2713 Saved to \u201c' + name + '\u201d'; t.style.display = 'block'; clearTimeout(t._pl); t._pl = setTimeout(() => { t.style.display = 'none'; }, 2600); }
@@ -4137,11 +4139,22 @@ document.getElementById('plqToggle').addEventListener('click', () => {
   document.getElementById('plqToggle').textContent = open ? 'Queue \u25b4' : 'Queue \u25be';
 });
 
+async function updatePlBtnLabel(){
+  const btn = document.getElementById('plBtn');
+  if(!btn || !currentUser || !SONG) return;
+  const { data } = await sb.from('playlist_songs').select('playlist_id').eq('song_id', SONG_ID);
+  const saved = !!(data && data.length);
+  btn.textContent = saved ? '\u2713 Saved' : '\uff0b Playlist';
+  btn.style.color = saved ? 'var(--accent)' : '';
+  btn.style.borderColor = saved ? 'var(--accent)' : '';
+}
+let plLabelFor = null;
 function refreshAccountUI(){
   const signedIn = !!currentUser;
   document.getElementById('myAccountLink').style.display = signedIn ? '' : 'none';
-  document.getElementById('plWrap').style.display = (signedIn && SONG && SONG.status !== 'draft') ? 'inline-block' : 'none';
+  document.getElementById('plWrap').style.display = (signedIn && SONG && (SONG.status === 'published' || (SONG.status === 'draft' && SONG.publish_at && new Date(SONG.publish_at) <= new Date()))) ? 'inline-block' : 'none';
   loadPlaylistQueue();
+  if(signedIn && SONG && plLabelFor !== currentUser.id){ plLabelFor = currentUser.id; updatePlBtnLabel(); }
 }
 
 window.onAuthSuccess = async function(user){

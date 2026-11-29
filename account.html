@@ -208,6 +208,19 @@ $('signOutBtn').addEventListener('click', async () => { await authSignOut(); loc
   await boot();
 })();
 
+// Pick up changes made on the library or a song page (other tab, back/forward cache).
+let lastRefresh = Date.now();
+async function refreshIfStale(force){
+  if(!currentUser || (!force && Date.now() - lastRefresh < 2000)) return;
+  if($('practiceSession').style.display === 'block') return; // don't yank a card mid-session
+  lastRefresh = Date.now();
+  await loadAll();
+  renderAll();
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') refreshIfStale(); });
+window.addEventListener('pageshow', e => { if(e.persisted) refreshIfStale(true); });
+window.addEventListener('focus', () => refreshIfStale());
+
 async function boot(){
   const signedIn = !!currentUser;
   $('gate').style.display = signedIn ? 'none' : 'block';
@@ -222,7 +235,7 @@ async function boot(){
 
 async function loadAll(){
   const [songsR, plR, plsR, savedR, knownR, progR] = await Promise.all([
-    sb.from('songs').select('id,zh,en,artist,status').eq('status','published'),
+    sb.from('songs').select('id,zh,en,artist,status,publish_at'),
     sb.from('playlists').select('*').order('created_at'),
     sb.from('playlist_songs').select('*').order('position'),
     sb.from('saved_words').select('*').eq('user_id', currentUser.id).order('created_at', { ascending:false }),
@@ -230,7 +243,11 @@ async function loadAll(){
     sb.from('flashcard_progress').select('*').eq('user_id', currentUser.id)
   ]);
   SONGS = {};
-  (songsR.data || []).forEach(s => SONGS[s.id] = s);
+  (songsR.data || []).forEach(s => {
+    // Live = published, or a scheduled draft whose release time has passed.
+    const live = s.status === 'published' || (s.status === 'draft' && s.publish_at && new Date(s.publish_at) <= new Date());
+    if(live) SONGS[s.id] = s;
+  });
   if(plR.error) console.warn('playlists table missing? Run migrations/2026-11-add-playlists.sql', plR.error);
   const byPl = {};
   (plsR.data || []).forEach(r => (byPl[r.playlist_id] = byPl[r.playlist_id] || []).push(r.song_id));
