@@ -434,13 +434,6 @@
     transition:border-color .15s, color .15s;
   }
   .head-icon:hover{ border-color:var(--accent); color:var(--accent); }
-  .pl-start{
-    display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 14px 0 10px; flex-shrink:0;
-    border-radius:17px; border:1px solid var(--rule); background:var(--surface); color:var(--text-dim);
-    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:400; white-space:nowrap; cursor:pointer;
-    transition:border-color .15s, color .15s;
-  }
-  .pl-start:hover{ border-color:var(--accent); color:var(--accent); }
   .pl-start svg{ flex-shrink:0; }
 
   /* ---------- Player bar, docked under the video ----------
@@ -1312,8 +1305,6 @@
     #readerHeadingEn{ font-size:13px; display:block; margin-top:2px; }
     .reader-sub{ font-size:10px; line-height:1.6; margin-bottom:10px; }
     .head-actions{ gap:6px; }
-    .pl-start{ width:34px; padding:0; justify-content:center; }
-    .pl-start .lbl{ display:none; }
     .video-wrap{ border-radius:8px; }
     .reader.has-bar .video-wrap:not(.mini){ border-radius:8px 8px 0 0; }
     #plQueueBar{ border-radius:0 0 8px 8px; }
@@ -1370,7 +1361,7 @@
       <span><span id="readerHeadingZh"></span><span id="readerHeadingEn"></span></span>
       <a id="readerEditLink" href="#" style="display:none;" title="Edit this song">✎ Edit</a>
       <div class="head-actions">
-      <button id="plStartBtn" class="pl-start" type="button" style="display:none;" title="Start a playlist" aria-label="Start a playlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><span class="lbl">Start a playlist</span></button>
+      <button id="plStartBtn" class="pl-start head-icon" type="button" style="display:none;" title="Start a queue or play a playlist" aria-label="Start a queue or play a playlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg></button>
       <span id="plWrap" style="display:none; position:relative;">
         <button id="plBtn" class="head-icon" type="button" title="Save to playlist" aria-label="Save to playlist"></button>
         <div id="plPop" style="display:none; position:absolute; top:100%; right:0; z-index:80; min-width:220px; max-width:calc(100vw - 24px); margin-top:6px; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); font-family:'Inter',sans-serif; font-size:13px; font-weight:400;"></div>
@@ -1413,6 +1404,7 @@
           <button type="button" class="plq-icon" id="plqAddBtn" title="Add songs" aria-label="Add songs"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
           <button type="button" class="plq-save" id="plqSave" style="display:none;"><span class="long">Save playlist</span><span class="short">Save</span></button>
           <button type="button" class="plq-icon" id="plqToggle" title="Show queue" aria-label="Show queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 10l5 5 5-5z"/></svg></button>
+          <button type="button" class="plq-icon" id="plqClose" title="Clear queue" aria-label="Clear queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.3 5.71 12 12.01l-6.3-6.3-1.41 1.41 6.3 6.3-6.3 6.29 1.41 1.42 6.3-6.3 6.29 6.3 1.42-1.42-6.3-6.29 6.3-6.3z"/></svg></button>
         </div>
       </div>
       <div class="plq-note" id="plqNote" style="display:none;"></div>
@@ -1708,7 +1700,18 @@ function updateLevelLabels(){
   document.body.classList.toggle('glosses-hidden-all', currentLevel === 8);
 }
 
-const CONSTRUCTION_COLORS = ['--hsk3', '--hsk4', '--hsk79', '--hsk6', '--hsk2'];
+// Every distinct construction / term in a song gets its own highlight colour.
+// Hand-picked, clearly different hues first; past those, golden-angle hues
+// keep any extra ones apart too.
+const CONSTRUCTION_PALETTE = ['#7c5ec9', '#2f9e8f', '#e0603a', '#3f6fd1', '#d4a017', '#c94a9a', '#5a9e3a', '#1f8fc2', '#a0522d', '#9b59b6'];
+function constructionColorVar(i){
+  const name = '--cons-' + i;
+  const color = i < CONSTRUCTION_PALETTE.length
+    ? CONSTRUCTION_PALETTE[i]
+    : `hsl(${Math.round((i * 137.508) % 360)}, 60%, 50%)`;
+  document.documentElement.style.setProperty(name, color);
+  return name;
+}
 let constructionForKey = {}; // "lineIdx_wordIdx" -> {construction, colorVar}
 
 function indexConstructions(){
@@ -1717,10 +1720,7 @@ function indexConstructions(){
   let colorSlot = 0;
   (SONG.constructions || []).forEach((c) => {
     if(!(c.pattern in patternColors)){
-      patternColors[c.pattern] = c.kind === 'vocabulary'
-        ? '--hsk2' // fixed, dedicated color for vocabulary — not part of the rotating pool
-        : CONSTRUCTION_COLORS[colorSlot % CONSTRUCTION_COLORS.length];
-      if(c.kind !== 'vocabulary') colorSlot++;
+      patternColors[c.pattern] = constructionColorVar(colorSlot++);
     }
     const colorVar = patternColors[c.pattern];
     const isDiscontinuous = /\.{2,}|…+/.test(c.pattern);
@@ -4406,7 +4406,7 @@ function showQueueNote(msg){
   if(!n) return;
   n.textContent = msg || '';
   n.style.display = msg ? 'block' : 'none';
-  if(msg) document.getElementById('plQueueBar').style.display = 'block';
+  if(msg && barActive()) document.getElementById('plQueueBar').style.display = 'block';
 }
 
 // Swap to another song without reloading the page.
@@ -4476,7 +4476,7 @@ function renderQueueBar(){
   if(!active){ syncMiniControls(); return; }
   const inPl = currentInPlaylist();
   const isDraft = !hasPl;
-  document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'New playlist';
+  document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'Queue';
   const parts = [];
   if(hasPl) parts.push(inPl ? `Song ${plIndex + 1} of ${plQueue.length}` : `${plQueue.length} songs`);
   else { const tot = userQueue.length + (userQueue.some(s => s.id === SONG_ID) ? 0 : 1); parts.push(`${tot} song${tot === 1 ? '' : 's'}`); }
@@ -4534,7 +4534,7 @@ function renderQueueBar(){
   if(played.length) html += `<div class="plq-sec"><span>Played</span></div>` + played.join('');
   html += `<div class="plq-sec"><span>Now playing</span></div>` + current;
   const upActions = (played.length ? `<button type="button" data-earlier="1">↑ Played · ${played.length}</button>` : '') +
-                    (hasExtras ? `<button type="button" data-clear="1">Clear queue</button>` : '');
+                    (hasExtras ? `<button type="button" data-clear="1">Clear added</button>` : '');
   html += `<div class="plq-sec" id="plqUpNext"><span>Up next${shuffleOn && nUpNext > 1 ? ' · shuffled' : ''}</span>${upActions ? `<span class="acts">${upActions}</span>` : ''}</div>`;
   html += nUpNext ? upNext.join('')
     : `<div class="plq-empty">${autoplayOn ? 'Autoplay will pick a new song next.' : (isDraft ? 'Add songs with ＋ to keep going.' : 'That’s the end of this playlist.')}</div>`;
@@ -4667,6 +4667,19 @@ document.getElementById('plqToggle').addEventListener('click', () => {
   renderQueueBar();
 });
 document.getElementById('plqAddBtn').addEventListener('click', openAddSongModal);
+// Leave playlist / queue mode: the bar goes away and the song keeps playing on its own.
+// (A saved playlist itself is untouched — only this listening session ends.)
+function clearQueueMode(){
+  plQueue = null; plIndex = -1; plName = ''; PLAYLIST_ID = null;
+  userQueue = []; draftActive = false; queueOpen = false; shuffleOn = false;
+  shufflePlayed = new Set();
+  try{ localStorage.setItem('litQueue', '[]'); }catch(e){}
+  try{ sessionStorage.removeItem('plFollow'); }catch(e){}
+  history.replaceState({ song: SONG_ID }, '', songHref(SONG_ID));
+  showQueueNote('');
+  renderQueueBar();
+}
+document.getElementById('plqClose').addEventListener('click', clearQueueMode);
 document.getElementById('plqList').addEventListener('click', (e) => {
   if(e.target.closest('[data-earlier]')){ document.getElementById('plqList').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if(e.target.closest('[data-clear]')){ userQueue = []; saveUserQueue(); return; }
@@ -4722,7 +4735,7 @@ document.getElementById('plStartBtn').addEventListener('click', async (e) => {
   pop.id = 'plStartPop';
   pop.style.cssText = `position:fixed; z-index:150; top:${rc.bottom + 6}px; left:${Math.max(8, Math.min(rc.right - 260, window.innerWidth - 268))}px; width:260px; max-height:60vh; overflow:auto; background:var(--surface); border:1px solid var(--rule); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.2); font-family:'Inter',sans-serif; font-size:13px; font-weight:400; padding:6px; color:var(--text);`;
   const rowCss = 'display:flex; justify-content:space-between; gap:10px; padding:10px; border-radius:6px; cursor:pointer;';
-  pop.innerHTML = `<div data-new="1" style="${rowCss} color:var(--accent);"><span>＋ New playlist</span></div><div id="plStartList" style="color:var(--text-dim); padding:6px 10px;">Loading your playlists…</div>`;
+  pop.innerHTML = `<div data-new="1" style="${rowCss} color:var(--accent);"><span>＋ Start queue</span></div><div id="plStartList" style="color:var(--text-dim); padding:6px 10px;">Loading your playlists…</div>`;
   document.body.appendChild(pop);
   const [pl, ps, all] = await Promise.all([
     sb.from('playlists').select('id,name').order('created_at'),
@@ -4735,7 +4748,7 @@ document.getElementById('plStartBtn').addEventListener('click', async (e) => {
   const box = pop.querySelector('#plStartList'); if(!box) return;
   if(!rows.length){ box.textContent = 'No saved playlists yet.'; return; }
   box.style.padding = '0'; box.style.color = '';
-  box.innerHTML = '<div style="padding:6px 10px 2px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim);">Your playlists</div>' +
+  box.innerHTML = '<div style="padding:6px 10px 2px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim);">Existing playlist</div>' +
     rows.map(p => `<div data-pl="${qEsc(p.id)}" style="${rowCss}"><span>${qEsc(p.name)}</span><span style="color:var(--text-dim);">${cnt[p.id]}</span></div>`).join('');
   pop.addEventListener('mouseover', ev => { const d = ev.target.closest('[data-new],[data-pl]'); pop.querySelectorAll('[data-new],[data-pl]').forEach(x => x.style.background = x === d ? 'var(--surface-raised)' : ''); });
   pop.addEventListener('click', ev => {
