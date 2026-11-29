@@ -1248,6 +1248,7 @@
       </div>
       <div class="plq-note" id="plqNote" style="display:none;"></div>
       <div id="plqBody" style="display:none;">
+        <div class="plq-sec"><span>Repeat</span><button type="button" id="plqLoop"></button></div>
         <div class="plq-list" id="plqList"></div>
         <div class="plq-add">
           <input type="text" id="plqSearch" placeholder="＋ Add songs to queue — search title or artist" autocomplete="off">
@@ -3098,7 +3099,10 @@ function loadYouTubePlayer(autoplay, seekTo){
         },
         onStateChange: (event) => {
           if(event.data === YT.PlayerState.PLAYING){ plHasPlayed = true; showQueueNote(''); }
-          if(event.data === YT.PlayerState.ENDED){ playNext(); }
+          if(event.data === YT.PlayerState.ENDED){
+            if(loopOn){ ytPlayer.seekTo(0, true); ytPlayer.playVideo(); }
+            else playNext();
+          }
           if(followVideo && (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED)){
             disengageFollow();
           }
@@ -4128,6 +4132,7 @@ let allSongsCache = null;
 let inPlaceSwitch = false;
 let switchAutoplay = false;
 let switchingSong = false;
+let loopOn = false; // repeat the current song; resets when you move to another song
 let autoplayOn = localStorage.getItem('litAutoplay') !== '0'; // on unless turned off
 function playedSet(){ try{ return new Set(JSON.parse(sessionStorage.getItem('litPlayed') || '[]')); }catch(e){ return new Set(); } }
 function markPlayed(id){
@@ -4205,6 +4210,7 @@ async function switchToSong(id, opts){
   switchingSong = true;
   try{
     if(typeof closePopup === 'function') closePopup();
+    loopOn = false;
     SONG_ID = id;
     if(opts.push !== false) history.pushState({ song: id }, '', songHref(id));
     try{ userNotes = JSON.parse(localStorage.getItem('notes_' + SONG_ID) || '{}'); }catch(e){ userNotes = {}; }
@@ -4253,7 +4259,7 @@ function renderQueueBar(){
   const bar = document.getElementById('plQueueBar');
   if(!bar) return;
   const hasPl = !!plQueue, hasQ = userQueue.length > 0;
-  if(!hasPl && !hasQ && !queueForceShow){ bar.style.display = 'none'; return; }
+  if(!hasPl && !hasQ && !queueForceShow && !loopOn){ bar.style.display = 'none'; return; }
   bar.style.display = 'block';
   const inPl = currentInPlaylist();
   document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'Queue';
@@ -4265,6 +4271,11 @@ function renderQueueBar(){
   prev.style.display = hasPl ? '' : 'none';
   prev.disabled = !(inPl && plIndex > 0);
   document.getElementById('plqNext').disabled = !peekNext() && !autoplayOn;
+  const loopBtn = document.getElementById('plqLoop');
+  loopBtn.textContent = '\ud83d\udd01 Loop this song: ' + (loopOn ? 'On' : 'Off');
+  loopBtn.style.color = loopOn ? 'var(--accent)' : '';
+  if(loopOn) parts.push('looping');
+  document.getElementById('plqPos').textContent = parts.length ? parts.join(' \u00b7 ') : 'Nothing queued yet';
   document.getElementById('plqToggle').textContent = queueOpen ? 'Queue ▴' : 'Queue ▾';
   document.getElementById('plqBody').style.display = queueOpen ? 'block' : 'none';
 
@@ -4345,6 +4356,7 @@ document.getElementById('plqList').addEventListener('click', (e) => {
 window.addEventListener('storage', (e) => {
   if(e.key === 'litQueue'){ try{ userQueue = JSON.parse(e.newValue || '[]'); }catch(err){ userQueue = []; } renderQueueBar(); }
 });
+document.getElementById('plqLoop').addEventListener('click', () => { loopOn = !loopOn; renderQueueBar(); });
 document.getElementById('autoplayBtn').addEventListener('click', () => {
   autoplayOn = !autoplayOn;
   try{ localStorage.setItem('litAutoplay', autoplayOn ? '1' : '0'); }catch(e){}
