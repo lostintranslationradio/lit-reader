@@ -415,6 +415,10 @@
   .plq-item .n{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim); min-width:18px; }
   .plq-item .zh{ font-family:'Noto Serif SC',serif; font-weight:600; }
   .plq-item .en{ color:var(--text-dim); font-size:12px; }
+  .plq-controls{ display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px; border-bottom:1px solid var(--rule); }
+  .plq-chip{ font-family:'JetBrains Mono',monospace; font-size:10px; background:none; border:1px solid var(--rule); border-radius:14px; color:var(--text-dim); cursor:pointer; padding:4px 10px; white-space:nowrap; }
+  .plq-chip:hover{ border-color:var(--accent); color:var(--text); }
+  .plq-chip.on{ border-color:var(--accent); color:var(--accent); background:rgba(184,134,58,.1); }
   .plq-sec{ padding:7px 12px 4px; display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
   .plq-sec button{ background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:10px; font-family:inherit; text-transform:uppercase; }
   .plq-sec button:hover{ color:var(--text); }
@@ -422,7 +426,7 @@
   .plq-row .plq-item{ flex:1; min-width:0; border-bottom:none; }
   .plq-row .rm{ background:none; border:none; color:var(--text-dim); cursor:pointer; padding:8px 12px; font-size:12px; }
   .plq-row .rm:hover{ color:var(--hsk4); }
-  .plq-add{ border-top:1px solid var(--rule); padding:10px 12px; background:var(--surface-raised); }
+  .plq-add{ border-bottom:1px solid var(--rule); padding:10px 12px; background:var(--surface-raised); }
   .plq-add input{ width:100%; box-sizing:border-box; background:var(--surface); border:1px solid var(--rule); border-radius:6px; padding:8px 10px; color:var(--text); font-size:13px; outline:none; }
   .plq-add input:focus{ border-color:var(--accent); }
   .plq-res{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 4px; font-size:13px; cursor:pointer; border-radius:4px; }
@@ -1227,17 +1231,15 @@
     <div class="reader-heading" id="readerHeading">
       <span><span id="readerHeadingZh"></span><span id="readerHeadingEn"></span></span>
       <a id="readerEditLink" href="#" style="display:none;" title="Edit this song">✎ Edit</a>
-      <button id="autoplayBtn" class="library-btn" style="cursor:pointer; font-size:11px; margin-left:10px; vertical-align:middle;" title="When the queue runs out, play a random song you haven't heard this session"></button>
-      <button id="queueBtn" class="library-btn" style="cursor:pointer; font-size:11px; margin-left:10px; vertical-align:middle;" title="Add songs to play next">＋ Queue</button>
       <span id="plWrap" style="display:none; position:relative; margin-left:10px; vertical-align:middle;">
-        <button id="plBtn" class="library-btn" style="cursor:pointer; font-size:11px;" title="Add this song to a playlist">＋ Playlist</button>
+        <button id="plBtn" class="library-btn" style="cursor:pointer; padding:7px 10px; display:inline-flex; align-items:center;" title="Save to playlist" aria-label="Save to playlist"></button>
         <div id="plPop" style="display:none; position:absolute; top:100%; left:0; z-index:80; min-width:220px; margin-top:6px; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); font-family:'Inter',sans-serif; font-size:13px; font-weight:400;"></div>
       </span>
       <button id="mobileSettingsFab" title="Settings">⚙️</button>
     </div>
     <div class="reader-sub" id="readerSub"></div>
     <div id="plQueueBar" style="display:none;">
-      <div class="plq-top">
+      <div class="plq-top" id="plqTop">
         <button class="plq-btn" id="plqPrev" title="Previous song">⏮</button>
         <div class="plq-info">
           <div class="plq-label" id="plqLabel"></div>
@@ -1247,13 +1249,13 @@
         <button class="plq-btn plq-queue-btn" id="plqToggle">Queue ▾</button>
       </div>
       <div class="plq-note" id="plqNote" style="display:none;"></div>
-      <div id="plqBody" style="display:none;">
-        <div class="plq-sec"><span>Repeat</span><button type="button" id="plqLoop"></button></div>
-        <div class="plq-list" id="plqList"></div>
-        <div class="plq-add">
-          <input type="text" id="plqSearch" placeholder="＋ Add songs to queue — search title or artist" autocomplete="off">
-          <div id="plqResults"></div>
+      <div id="plqBody">
+        <div class="plq-controls">
+          <button type="button" class="plq-chip" id="plqAuto" title="When the queue runs out, play a random song you haven't heard this session"></button>
+          <button type="button" class="plq-chip" id="plqLoop" title="Repeat this song"></button>
+          <button type="button" class="plq-chip" id="plqAddBtn">＋ Add song</button>
         </div>
+        <div class="plq-list" id="plqList"></div>
       </div>
     </div>
     <div id="videoSentinel" style="height:1px;"></div>
@@ -4139,10 +4141,9 @@ function markPlayed(id){
   try{ const s = playedSet(); s.add(id); sessionStorage.setItem('litPlayed', JSON.stringify([...s])); }catch(e){}
 }
 function syncAutoplayBtn(){
-  const b = document.getElementById('autoplayBtn'); if(!b) return;
-  b.textContent = '\u27f3 Autoplay: ' + (autoplayOn ? 'On' : 'Off');
-  b.style.color = autoplayOn ? 'var(--accent)' : '';
-  b.style.borderColor = autoplayOn ? 'var(--accent)' : '';
+  const b = document.getElementById('plqAuto'); if(!b) return;
+  b.textContent = '\u27f3 Autoplay ' + (autoplayOn ? 'on' : 'off');
+  b.classList.toggle('on', autoplayOn);
 }
 async function pickAutoplaySong(){
   const all = await getAllSongsForQueue();
@@ -4259,8 +4260,9 @@ function renderQueueBar(){
   const bar = document.getElementById('plQueueBar');
   if(!bar) return;
   const hasPl = !!plQueue, hasQ = userQueue.length > 0;
-  if(!hasPl && !hasQ && !queueForceShow && !loopOn){ bar.style.display = 'none'; return; }
   bar.style.display = 'block';
+  const showTop = hasPl || hasQ;
+  document.getElementById('plqTop').style.display = showTop ? 'flex' : 'none';
   const inPl = currentInPlaylist();
   document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'Queue';
   const parts = [];
@@ -4272,12 +4274,12 @@ function renderQueueBar(){
   prev.disabled = !(inPl && plIndex > 0);
   document.getElementById('plqNext').disabled = !peekNext() && !autoplayOn;
   const loopBtn = document.getElementById('plqLoop');
-  loopBtn.textContent = '\ud83d\udd01 Loop this song: ' + (loopOn ? 'On' : 'Off');
-  loopBtn.style.color = loopOn ? 'var(--accent)' : '';
+  loopBtn.textContent = '\ud83d\udd01 Loop' + (loopOn ? ' on' : '');
+  loopBtn.classList.toggle('on', loopOn);
   if(loopOn) parts.push('looping');
   document.getElementById('plqPos').textContent = parts.length ? parts.join(' \u00b7 ') : 'Nothing queued yet';
   document.getElementById('plqToggle').textContent = queueOpen ? 'Queue ▴' : 'Queue ▾';
-  document.getElementById('plqBody').style.display = queueOpen ? 'block' : 'none';
+  document.getElementById('plqBody').style.display = (!showTop || queueOpen) ? 'block' : 'none';
 
   let html = '';
   if(hasQ){
@@ -4290,8 +4292,9 @@ function renderQueueBar(){
     html += `<div class="plq-sec"><span>${qEsc(plName)}</span></div>`;
     html += plQueue.map((s, i) => `<a class="plq-item ${inPl && i === plIndex ? 'current' : ''}" href="${songHref(s.id)}" data-pl="${i}"><span class="n">${inPl && i === plIndex ? '▶' : i + 1}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>`).join('');
   }
-  if(!hasQ && !hasPl) html = '<div class="plq-sec"><span>Add songs below to play them next</span></div>';
-  document.getElementById('plqList').innerHTML = html;
+  const listEl = document.getElementById('plqList');
+  listEl.innerHTML = html;
+  listEl.style.display = html ? '' : 'none';
 }
 
 async function getAllSongsForQueue(){
@@ -4300,49 +4303,69 @@ async function getAllSongsForQueue(){
   allSongsCache = (data || []).filter(s => s.status === 'published' || (s.status === 'draft' && s.publish_at && new Date(s.publish_at) <= new Date()));
   return allSongsCache;
 }
-async function renderQueueResults(){
-  const box = document.getElementById('plqResults');
-  const q = document.getElementById('plqSearch').value.trim().toLowerCase();
-  const all = await getAllSongsForQueue();
-  const queued = new Set(userQueue.map(s => s.id));
-  const items = all.filter(s => s.id !== SONG_ID && !queued.has(s.id) &&
-      (!q || ((s.zh || '') + ' ' + (s.en || '') + ' ' + (Array.isArray(s.artist) ? s.artist.join(' ') : (s.artist || ''))).toLowerCase().includes(q)))
-    .slice(0, 8);
-  box.innerHTML = items.length ? items.map(s => `<div class="plq-res" data-add="${qEsc(s.id)}">
-      <span><span class="zh">${qEsc(s.zh)}</span> <span class="sm">${qEsc(s.en || '')}</span></span>
-      <span class="add">＋</span></div>`).join('')
-    : '<div class="plq-res sm" style="cursor:default;">No matching songs.</div>';
-}
-
-function openQueuePanel(focusSearch){
-  queueForceShow = true; queueOpen = true;
-  renderQueueBar();
-  renderQueueResults();
-  if(focusSearch){ const i = document.getElementById('plqSearch'); i.focus(); document.getElementById('plQueueBar').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+// Popup for searching the catalogue and adding songs to the queue.
+function openAddSongModal(){
+  if(document.getElementById('plqModal')) return;
+  const ov = document.createElement('div');
+  ov.id = 'plqModal';
+  ov.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:20px;';
+  ov.innerHTML = `
+    <div style="background:var(--surface); border:1px solid var(--rule); border-radius:14px; width:100%; max-width:440px; max-height:80vh; display:flex; flex-direction:column; font-family:'Inter',sans-serif; color:var(--text);">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px 10px;">
+        <h3 style="margin:0; font-size:17px; font-weight:600;">Add songs to queue</h3>
+        <button type="button" id="plqmClose" style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:16px;">✕</button>
+      </div>
+      <div style="padding:0 20px 10px;">
+        <input type="text" id="plqmSearch" placeholder="Search title or artist" autocomplete="off"
+          style="width:100%; box-sizing:border-box; padding:12px; border-radius:10px; background:var(--surface-raised); border:1px solid var(--rule); color:var(--text); font-size:14px; outline:none;">
+      </div>
+      <div id="plqmList" style="overflow:auto; padding:0 12px 6px; flex:1; min-height:120px;"></div>
+      <div style="display:flex; justify-content:flex-end; padding:12px 20px 16px; border-top:1px solid var(--rule);">
+        <button type="button" id="plqmDone" class="library-btn" style="cursor:pointer; padding:9px 18px; border-color:var(--accent); color:var(--accent);">Done</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  ov.querySelector('#plqmClose').addEventListener('click', close);
+  ov.querySelector('#plqmDone').addEventListener('click', close);
+  const input = ov.querySelector('#plqmSearch'), list = ov.querySelector('#plqmList');
+  async function draw(){
+    const all = await getAllSongsForQueue();
+    const q = input.value.trim().toLowerCase();
+    const queued = new Set(userQueue.map(s => s.id));
+    const items = all.filter(s => s.id !== SONG_ID &&
+      (!q || ((s.zh || '') + ' ' + (s.en || '') + ' ' + (Array.isArray(s.artist) ? s.artist.join(' ') : (s.artist || ''))).toLowerCase().includes(q)));
+    list.innerHTML = items.length ? items.map(s => `<div class="plq-res" data-id="${qEsc(s.id)}">
+        <span><span class="zh">${qEsc(s.zh)}</span> <span class="sm">${qEsc(s.en || '')}</span></span>
+        <span class="add">${queued.has(s.id) ? '✓' : '＋'}</span></div>`).join('')
+      : '<div class="plq-res sm" style="cursor:default;">No matching songs.</div>';
+  }
+  input.addEventListener('input', draw);
+  list.addEventListener('click', async (e) => {
+    const row = e.target.closest('[data-id]'); if(!row) return;
+    const id = row.dataset.id;
+    const at = userQueue.findIndex(s => s.id === id);
+    if(at >= 0) userQueue.splice(at, 1);                       // tap again to undo
+    else { const s = (await getAllSongsForQueue()).find(x => x.id === id); if(!s) return; userQueue.push({ id: s.id, zh: s.zh, en: s.en || '' }); }
+    saveUserQueue(); draw();
+  });
+  draw(); input.focus();
 }
 
 document.getElementById('plqPrev').addEventListener('click', playPrev);
 document.getElementById('plqNext').addEventListener('click', playNext);
 document.getElementById('plqToggle').addEventListener('click', () => {
   queueOpen = !queueOpen;
-  if(!queueOpen && !plQueue && !userQueue.length) queueForceShow = false;
   renderQueueBar();
-  if(queueOpen) renderQueueResults();
 });
-document.getElementById('queueBtn').addEventListener('click', () => openQueuePanel(true));
-document.getElementById('plqSearch').addEventListener('input', renderQueueResults);
-document.getElementById('plqResults').addEventListener('click', async (e) => {
-  const row = e.target.closest('[data-add]'); if(!row) return;
-  const all = await getAllSongsForQueue();
-  const s = all.find(x => x.id === row.dataset.add); if(!s) return;
-  userQueue.push({ id: s.id, zh: s.zh, en: s.en || '' });
-  saveUserQueue();
-  renderQueueResults();
-});
+document.getElementById('plqAddBtn').addEventListener('click', openAddSongModal);
 document.getElementById('plqList').addEventListener('click', (e) => {
-  if(e.target.closest('[data-clear]')){ userQueue = []; saveUserQueue(); renderQueueResults(); return; }
+  if(e.target.closest('[data-clear]')){ userQueue = []; saveUserQueue(); return; }
   const rm = e.target.closest('[data-rm]');
-  if(rm){ userQueue.splice(+rm.dataset.rm, 1); saveUserQueue(); renderQueueResults(); return; }
+  if(rm){ userQueue.splice(+rm.dataset.rm, 1); saveUserQueue(); return; }
   const link = e.target.closest('a.plq-item'); if(!link) return;
   if(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let "open in new tab" work
   e.preventDefault();
@@ -4357,7 +4380,7 @@ window.addEventListener('storage', (e) => {
   if(e.key === 'litQueue'){ try{ userQueue = JSON.parse(e.newValue || '[]'); }catch(err){ userQueue = []; } renderQueueBar(); }
 });
 document.getElementById('plqLoop').addEventListener('click', () => { loopOn = !loopOn; renderQueueBar(); });
-document.getElementById('autoplayBtn').addEventListener('click', () => {
+document.getElementById('plqAuto').addEventListener('click', () => {
   autoplayOn = !autoplayOn;
   try{ localStorage.setItem('litAutoplay', autoplayOn ? '1' : '0'); }catch(e){}
   syncAutoplayBtn(); renderQueueBar();
@@ -4366,16 +4389,21 @@ syncAutoplayBtn();
 markPlayed(SONG_ID);
 renderQueueBar();
 
+function bookmarkSvg(filled){
+  return `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true" style="display:block;"><path d="M2 1.5h10a.5.5 0 0 1 .5.5v12.2a.3.3 0 0 1-.48.24L7 10.8l-5.02 3.64A.3.3 0 0 1 1.5 14.2V2a.5.5 0 0 1 .5-.5Z" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+}
 async function updatePlBtnLabel(){
   const btn = document.getElementById('plBtn');
   if(!btn || !currentUser || !SONG) return;
   const { data } = await sb.from('playlist_songs').select('playlist_id').eq('song_id', SONG_ID);
   const saved = !!(data && data.length);
-  btn.textContent = saved ? '\u2713 Saved' : '\uff0b Playlist';
+  btn.innerHTML = bookmarkSvg(saved);
+  btn.title = saved ? 'Saved \u2014 change playlists' : 'Save to playlist';
   btn.style.color = saved ? 'var(--accent)' : '';
   btn.style.borderColor = saved ? 'var(--accent)' : '';
 }
 let plLabelFor = null;
+if(document.getElementById('plBtn')) document.getElementById('plBtn').innerHTML = bookmarkSvg(false);
 function refreshAccountUI(){
   const signedIn = !!currentUser;
   document.getElementById('myAccountLink').style.display = signedIn ? '' : 'none';

@@ -359,7 +359,8 @@ $('playlists').addEventListener('click', async (e) => {
   } else if(act === 'remove'){
     const id = btn.dataset.song;
     const { error } = await sb.from('playlist_songs').delete().eq('playlist_id', pl.id).eq('song_id', id);
-    if(!error){ pl.songs = pl.songs.filter(s => s !== id); renderPlaylists(); }
+    if(error){ toast('Could not remove: ' + (error.message || 'unknown error')); console.error(error); return; }
+    pl.songs = pl.songs.filter(s => s !== id); renderPlaylists();
   } else if(act === 'up' || act === 'down'){
     const id = btn.dataset.song; const i = pl.songs.indexOf(id); const j = act === 'up' ? i-1 : i+1;
     if(i < 0 || j < 0 || j >= pl.songs.length) return;
@@ -387,8 +388,8 @@ function openPicker(card, pl){
   list.addEventListener('click', async (e) => {
     const item = e.target.closest('.pick-item'); if(!item) return;
     const id = item.dataset.id;
-    const { error } = await sb.from('playlist_songs').insert({ playlist_id: pl.id, song_id: id, position: pl.songs.length });
-    if(error){ toast('Could not add song'); return; }
+    const { error } = await sb.from('playlist_songs').upsert({ playlist_id: pl.id, song_id: id, position: pl.songs.length }, { onConflict: 'playlist_id,song_id' });
+    if(error){ toast('Could not add song: ' + (error.message || 'unknown error')); console.error(error); return; }
     pl.songs.push(id);
     renderPlaylists();
     const newCard = document.querySelector(`.pl[data-id="${pl.id}"]`); openPicker(newCard, pl);

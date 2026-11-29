@@ -966,8 +966,8 @@ async function addSongsToPlaylist(playlistId, playlistName, ids){
   let pos = (existing || []).reduce((m, r) => Math.max(m, r.position || 0), -1) + 1;
   const fresh = ids.filter(id => !have.has(id));
   if(fresh.length){
-    const { error } = await sb.from('playlist_songs').insert(fresh.map(song_id => ({ playlist_id: playlistId, song_id, position: pos++ })));
-    if(error){ aplToast('Could not add songs — has the playlist SQL migration been run?'); console.error(error); return; }
+    const { error } = await sb.from('playlist_songs').upsert(fresh.map(song_id => ({ playlist_id: playlistId, song_id, position: pos++ })), { onConflict: 'playlist_id,song_id' });
+    if(error){ aplToast('Could not add songs: ' + (error.message || 'unknown error')); console.error(error); return; }
   }
   fresh.forEach(id => plMemberSet(id).add(playlistId));
   render();
@@ -1013,13 +1013,13 @@ async function openAddToPlaylist(ids, label){
       ov.querySelectorAll('input[data-id]').forEach(cb => cb.addEventListener('change', async () => {
         const pid = cb.dataset.id;
         if(cb.checked){
-          const { error } = await sb.from('playlist_songs').insert({ playlist_id: pid, song_id: ids[0], position: 9999 });
-          if(error){ cb.checked = false; aplToast('Could not save'); return; }
+          const { error } = await sb.from('playlist_songs').upsert({ playlist_id: pid, song_id: ids[0], position: 9999 }, { onConflict: 'playlist_id,song_id' });
+          if(error){ cb.checked = false; aplToast('Could not save: ' + (error.message || 'unknown error')); console.error(error); return; }
           plMemberSet(ids[0]).add(pid);
           aplToast(`Saved to \u201c${cb.dataset.name}\u201d`);
         } else {
           const { error } = await sb.from('playlist_songs').delete().eq('playlist_id', pid).eq('song_id', ids[0]);
-          if(error){ cb.checked = true; aplToast('Could not remove'); return; }
+          if(error){ cb.checked = true; aplToast('Could not remove: ' + (error.message || 'unknown error')); console.error(error); return; }
           plMemberSet(ids[0]).delete(pid);
           aplToast(`Removed from \u201c${cb.dataset.name}\u201d`);
         }
