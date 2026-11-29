@@ -17,14 +17,13 @@
   --hsk1:#4f8a70; --hsk2:#3f6fd1; --hsk3:#7c5ec9; --hsk4:#c94a70; --hsk5:#c85f28; --hsk6:#a83440; --hsk79:#1f8f83; --beyond:#111111;
   --font-brand:'Changa One','Noto Serif SC',serif;
 }
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#17160f; --surface:#1f1d15; --surface-raised:#2a281d; --rule:#3a3728; --text:#ece8da; --text-dim:#9a9684; --beyond:#e8e4d4; }
-}
 *{box-sizing:border-box;}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
 a{color:inherit;}
-header{border-bottom:1px solid var(--rule);padding:14px 18px;}
-.header-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:14px;justify-content:space-between;}
+header{border-bottom:1px solid var(--rule);padding:20px 28px;}
+.header-inner{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;}
+.header-inner > :first-child{justify-self:start;}
+.header-inner > :last-child{justify-self:end;}
 .eyebrow{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);}
 .title{font-family:var(--font-brand);font-size:20px;}
 .pill{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);background:none;border:1px solid var(--rule);border-radius:20px;padding:7px 14px;cursor:pointer;text-decoration:none;white-space:nowrap;}
@@ -68,8 +67,8 @@ input[type=text]:focus{border-color:var(--accent);}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
 .box-pips{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);}
 /* practice */
-.aspects{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
-.aspect{flex:1;min-width:130px;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--text);font-family:inherit;}
+.aspects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+.aspect{text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--text);font-family:inherit;}
 .aspect:hover{border-color:var(--accent);}
 .aspect b{display:block;font-size:13px;margin-bottom:2px;}
 .aspect span{font-size:11px;color:var(--text-dim);}
@@ -94,7 +93,20 @@ input[type=text]:focus{border-color:var(--accent);}
 .modal-actions .pill:disabled{opacity:.4;cursor:default;}
 .gate{text-align:center;padding:60px 20px;}
 .gate p{color:var(--text-dim);font-size:14px;margin-bottom:16px;}
-@media(max-width:560px){ .rate{flex-direction:column;} .fc-front{font-size:36px;} }
+@media(max-width:560px){ .rate{flex-direction:column;} .fc-front{font-size:36px;} .aspects{grid-template-columns:1fr;} }
+@media(max-width:640px){
+  header{padding:10px 12px;}
+  .header-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;}
+  .header-inner > div{min-width:0;}
+  .eyebrow{font-size:8px;letter-spacing:.12em;}
+  .title{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .back-pill{font-size:0;padding:0;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;}
+  .back-pill::before{content:'\2190';font-size:14px;}
+  #signOutBtn{padding:7px 11px;font-size:10px;}
+  main{padding:16px 14px 80px;}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;}
+  .tab{text-align:center;}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/auth.js"></script>
@@ -102,7 +114,7 @@ input[type=text]:focus{border-color:var(--accent);}
 <body>
 <header>
   <div class="header-inner">
-    <a class="pill" href="/">← Library</a>
+    <a class="pill back-pill" href="/" aria-label="Back to the library">← Library</a>
     <div style="text-align:center">
       <div class="eyebrow">my account</div>
       <div class="title">Lost in Translation Radio</div>
@@ -120,7 +132,7 @@ input[type=text]:focus{border-color:var(--accent);}
   <p class="hello" id="hello"></p>
   <div class="tabs" id="tabs">
     <button class="tab active" data-tab="playlists">Playlists<span class="n" id="nPlaylists"></span></button>
-    <button class="tab" data-tab="saved">Saved vocabulary<span class="n" id="nSaved"></span></button>
+    <button class="tab" data-tab="saved">Saved words<span class="n" id="nSaved"></span></button>
     <button class="tab" data-tab="mastered">Mastered<span class="n" id="nMastered"></span></button>
     <button class="tab" data-tab="practice">Practice<span class="n" id="nDue"></span></button>
   </div>

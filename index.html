@@ -30,9 +30,21 @@
   font-weight:700;
   font-display:swap;
 }
+@font-face{
+  /* Same face, letters and digits only: English titles keep KN Bobohei's look,
+     while its full-width CJK punctuation (， ’ ·) falls back to a Latin font. */
+  font-family:'KN Bobohei Latin';
+  src:url('assets/fonts/KNBobohei-Bold.ttf') format('truetype');
+  font-weight:700;
+  font-display:swap;
+  unicode-range:U+0020, U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-024F;
+}
 :root{
     --bg:#faf8f3;
     --font-brand:'Changa One', 'Noto Serif SC', serif;
+    --font-title:'KN Bobohei', 'Noto Serif SC', serif;
+    --font-title-en:'KN Bobohei Latin', 'Changa One', 'Inter', sans-serif;
+    --icon-person:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z'/%3E%3C/svg%3E");
     --surface:#ffffff;
     --surface-raised:#f1efe6;
     --rule:#ddd7c8;
@@ -102,6 +114,7 @@
     white-space:nowrap;
   }
   .creator-link:hover{ border-color:var(--accent); color:var(--text); }
+  #playlistsBtn{ display:inline-flex; align-items:center; gap:6px; }
   .creator-link.active{
     color:var(--accent);
     border-color:var(--accent);
@@ -109,7 +122,7 @@
   }
 
   .sod-wrap{
-    max-width:1180px; margin:0 auto; padding:40px 24px 0;
+    max-width:1180px; margin:0 auto; padding:32px 28px 0;
   }
   .sod-card{
     display:flex; gap:28px; align-items:center;
@@ -132,6 +145,7 @@
   }
   .sod-body{ flex:1; min-width:0; }
   .sod-title{ font-family:var(--font-title); font-size:22px; margin-bottom:2px; }
+  .sod-en{ font-family:var(--font-title-en); color:var(--text-dim); margin-left:4px; }
   .sod-artist{ font-size:13px; color:var(--text-dim); margin-bottom:10px; }
   .sod-artist span{ cursor:pointer; }
   .sod-artist span:hover{ color:var(--accent); text-decoration:underline; }
@@ -367,13 +381,14 @@
     color:rgba(255,255,255,.85);
   }
   .pl-add-btn{
-    font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1;
+    display:inline-flex; align-items:center; justify-content:center;
     border:1px solid var(--rule); background:var(--surface); color:var(--text-dim);
-    border-radius:50%; width:26px; height:26px; cursor:pointer; flex-shrink:0; padding:0;
+    border-radius:50%; width:30px; height:30px; cursor:pointer; flex-shrink:0; padding:0;
+    transition:border-color .15s, color .15s;
   }
+  .pl-add-btn svg{ display:block; }
   .pl-add-btn:hover{ border-color:var(--accent); color:var(--accent); }
-  .pl-add-btn.saved{ border-color:var(--accent); background:var(--accent); color:#fff; }
-  .pl-add-btn.saved:hover{ opacity:.85; color:#fff; }
+  .pl-add-btn.saved{ border-color:var(--accent); color:var(--accent); }
   .apl-check{ cursor:pointer; }
   .apl-check .lbl{ display:flex; align-items:center; gap:10px; }
   .apl-check input{ accent-color:var(--accent); width:16px; height:16px; margin:0; }
@@ -390,7 +405,8 @@
   .apl-sub{ font-size:12px; color:var(--text-dim); margin-bottom:14px; }
   .apl-item{ display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:none; border:1px solid var(--rule); border-radius:8px; padding:11px 12px; margin-bottom:8px; color:var(--text); font-size:13px; cursor:pointer; font-family:inherit; }
   .apl-item:hover{ border-color:var(--accent); }
-  .apl-item .meta{ font-size:11px; color:var(--text-dim); }
+  .apl-item{ gap:12px; }
+  .apl-item .meta{ font-size:11px; color:var(--text-dim); white-space:nowrap; flex-shrink:0; }
   .apl-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
   .apl-modal input[type=text]{ width:100%; padding:14px 12px; border-radius:10px; font-size:14px; background:var(--surface-raised); border:1px solid var(--rule); color:var(--text); outline:none; }
   .apl-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--surface); border:1px solid var(--accent); color:var(--accent); padding:10px 16px; border-radius:8px; font-size:12px; z-index:200; display:none; }
@@ -612,6 +628,62 @@
     .row-index{ display:none; }
     .row-hsk{ width:44px; }
   }
+  /* ---- phone layout cleanup ---- */
+  @media (max-width: 640px){
+    header{ padding:14px 16px; }
+    .header-inner{ flex-wrap:nowrap; gap:10px; }
+    .header-inner > div:first-child{ min-width:0; }
+    .eyebrow{ font-size:9px; margin-bottom:2px; }
+    .title{ font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .about-q{ width:18px; height:18px; font-size:10px; margin-left:4px; }
+    .header-actions{ flex-shrink:0; }
+    #creatorLink.is-signout{ display:none; }            /* Sign Out lives on My Account */
+    #myAccountLink{ font-size:0; padding:0; width:34px; height:34px; line-height:32px; text-align:center; }
+    #myAccountLink::before{ content:''; display:inline-block; vertical-align:middle; width:15px; height:15px; background:currentColor; -webkit-mask:var(--icon-person) center / contain no-repeat; mask:var(--icon-person) center / contain no-repeat; }
+
+    .toolbar{ padding:14px 16px 0; gap:10px; }
+    .toolbar-left{ flex:1 1 100%; gap:10px; }
+    .search{ flex:1 1 100%; max-width:none; }
+    /* One row on phones: Playlists · Random · Sort (takes the rest) · flip.
+       Phones always use the list view, so the Tiles/List toggle is hidden. */
+    .right-controls{ flex:1 1 100%; flex-wrap:nowrap; gap:8px; }
+    .right-controls > *{ flex-shrink:0; }
+    .view-toggle{ display:none; }
+    .right-controls .creator-link{ height:34px; padding:0 12px; font-size:10px; }
+    #randomSongBtn{ font-size:0; padding:0; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; }
+    #randomSongBtn::before{ content:'\1F3B2'; font-size:15px; }
+    .right-controls > .sort{ flex:1 1 auto; min-width:0; font-size:0; gap:8px; }
+    .sort select{ flex:1 1 auto; min-width:0; width:100%; height:34px; padding:0 6px; font-size:11px; border-radius:6px; }
+    .sort-flip{ width:34px; height:34px; padding:0; justify-content:center; }
+
+    main{ padding:16px 16px 70px; }
+    .count-line{ margin-bottom:12px; }
+    .row{ padding:9px 10px; gap:10px; }
+    .row-swatch{ width:42px; height:42px; }
+    .row-zh{ font-size:15px; }
+    .row-hsk{ display:none; }
+    .row-artist{ width:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+    .pl-add-btn{ width:32px; height:32px; }
+    /* creator view: only flag songs that aren't live yet; Edit shrinks to its icon */
+    .row-status.st-published{ display:none; }
+    .row .edit-btn-inline{ width:32px; height:32px; padding:0; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:13px; }
+    .row .edit-btn-inline .lbl{ display:none; }
+
+    /* Song of the Day: a compact strip, so it fits above the library controls */
+    .sod-wrap{ padding:14px 16px 0; }
+    .sod-card{ flex-direction:row; align-items:center; text-align:left; gap:14px; padding:14px; border-radius:10px; }
+    .sod-cover{ width:72px; height:72px; border-radius:8px; font-size:22px; }
+    .sod-eyebrow{ font-size:9px; margin-bottom:3px; }
+    .sod-title{ font-size:16px; line-height:1.25; margin-bottom:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .sod-artist{ font-size:11px; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sod-about, .sod-tags{ display:none; }
+    .sod-cta{ align-self:flex-start; padding:6px 12px; font-size:10px; }
+  }
+  /* Very small phones (320px): Playlists shrinks to its icon so the sort menu keeps room */
+  @media (max-width: 349px){
+    #playlistsBtn{ width:34px; padding:0 !important; justify-content:center; }
+    #playlistsBtn .lbl{ display:none; }
+  }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/auth.js"></script>
@@ -627,7 +699,7 @@
         <a class='about-q' href='/about' id='aboutLink' title='About'>?</a>
       </div>
     </div>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div class="header-actions" style="display:flex; gap:8px; align-items:center;">
       <a class="creator-link" id="myAccountLink" href="/account" style="display:none; text-decoration:none;">My Account</a>
       <button class="creator-link" id="creatorLink">Sign In</button>
     </div>
@@ -648,7 +720,7 @@
     </div>
   </div>
   <div class="right-controls">
-    <button class="creator-link" id="playlistsBtn" title="Play one of your playlists" style="display:none;">▶ Playlists</button>
+    <button class="creator-link" id="playlistsBtn" title="Play one of your playlists" style="display:none;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z"/></svg><span class="lbl">Playlists</span></button>
     <button class="creator-link" id="randomSongBtn" title="Jump to a random song">🎲 Random</button>
     <div class="view-toggle" id="viewToggle">
       <button data-view="grid" class="active">Tiles</button>
@@ -658,9 +730,9 @@
       Sort
       <select id="sortSelect">
         <option value="recent">Recently added</option>
-        <option value="title">Title (A–Z)</option>
-        <option value="year">Year (newest first)</option>
-        <option value="difficulty">Difficulty (easy → hard)</option>
+        <option value="title">Title A–Z</option>
+        <option value="year">Newest release</option>
+        <option value="difficulty">Easiest first</option>
       </select>
       <button type="button" id="sortFlip" class="sort-flip" title="Reverse sort order" aria-label="Reverse sort order"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V3M2.5 5.5 5 3l2.5 2.5"/><path d="M11 3v10M8.5 10.5 11 13l2.5-2.5"/></svg></button>
     </div>
@@ -691,6 +763,10 @@ const HSK_VAR = {1:'--hsk1',2:'--hsk2',3:'--hsk3',4:'--hsk4',5:'--hsk5',6:'--hsk
 const COVER_HUES = ['#4f8a70','#3f6fd1','#7c5ec9','#c94a70','#c85f28'];
 
 let state = { q:'', status:'all', sort:'recent', reverse:false, view: (['grid','list'].includes(localStorage.getItem('libraryView')) ? localStorage.getItem('libraryView') : 'grid') };
+// Phones always get the list (tiles are too cramped there); the Tiles/List
+// choice still applies — and is still remembered — on bigger screens.
+const PHONE_MQ = window.matchMedia('(max-width: 640px)');
+function currentView(){ return PHONE_MQ.matches ? 'list' : state.view; }
 document.querySelectorAll('#viewToggle button').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
 
 function artistChipsHTML(artists){
@@ -795,7 +871,7 @@ function renderGrid(list){
     <a class="card" href="song/${song.id}.html">
       <div class="cover" style="background:${coverColor(song.id)}22; border-bottom:1px solid var(--rule); ${song.coverUrl ? `background-image:url('${song.coverUrl}'); background-size:cover; background-position:center;` : ''}">
         ${creatorMode ? `<span class="status-pill">${songStatusLabel(song)}</span>` : ''}
-        ${creatorMode ? `<button class="edit-btn" title="Edit this song" onclick="event.preventDefault(); event.stopPropagation(); location.href='creator/add-song.html?edit=${song.id}';">✎ Edit</button>` : ''}
+        ${creatorMode ? `<button class="edit-btn" title="Edit this song" onclick="event.preventDefault(); event.stopPropagation(); location.href='creator/add-song.html?edit=${song.id}';">✎<span class="lbl"> Edit</span></button>` : ''}
         ${song.coverUrl ? '' : `<div class="zh" style="color:${coverColor(song.id)}">${song.zh.slice(0,2)}</div>`}
         ${plAddBtn(song)}
       </div>
@@ -846,8 +922,8 @@ function renderList(list){
       <div class="row-tags">${song.tags.map(t=>`<span class="tag" data-filter="${t}">${t}</span>`).join('')}</div>
       <div class="row-hsk">${hskBarHTML(song.hsk)}</div>
       ${plAddBtn(song)}
-      ${creatorMode ? `<span class="row-status">${songStatusLabel(song)}</span>` : ''}
-      ${creatorMode ? `<button class="edit-btn-inline" title="Edit this song" onclick="event.preventDefault(); event.stopPropagation(); location.href='creator/add-song.html?edit=${song.id}';">✎ Edit</button>` : ''}
+      ${creatorMode ? `<span class="row-status st-${songStatusLabel(song)}">${songStatusLabel(song)}</span>` : ''}
+      ${creatorMode ? `<button class="edit-btn-inline" title="Edit this song" onclick="event.preventDefault(); event.stopPropagation(); location.href='creator/add-song.html?edit=${song.id}';">✎<span class="lbl"> Edit</span></button>` : ''}
     </a>
   `).join('') + teaserRowHTML();
   wireFilterClicks();
@@ -868,10 +944,11 @@ function render(){
   }
   document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
 
-  document.getElementById('grid').style.display = state.view === 'grid' ? 'grid' : 'none';
-  document.getElementById('list').style.display = state.view === 'list' ? 'flex' : 'none';
+  const view = currentView();
+  document.getElementById('grid').style.display = view === 'grid' ? 'grid' : 'none';
+  document.getElementById('list').style.display = view === 'list' ? 'flex' : 'none';
 
-  if(state.view === 'grid') renderGrid(filtered);
+  if(view === 'grid') renderGrid(filtered);
   else renderList(filtered);
 
   document.getElementById('draftChip').style.display = creatorMode ? 'inline-block' : 'none';
@@ -895,10 +972,10 @@ document.getElementById('searchInput').addEventListener('input', e=>{
   render();
 });
 const SORT_LABELS = {
-  recent:     ['Recently added', 'Oldest added'],
-  title:      ['Title (A–Z)', 'Title (Z–A)'],
-  year:       ['Year (newest first)', 'Year (oldest first)'],
-  difficulty: ['Difficulty (easy → hard)', 'Difficulty (hard → easy)']
+  recent:     ['Recently added', 'First added'],
+  title:      ['Title A–Z', 'Title Z–A'],
+  year:       ['Newest release', 'Oldest release'],
+  difficulty: ['Easiest first', 'Hardest first']
 };
 function syncSortUI(){
   const sel = document.getElementById('sortSelect');
@@ -922,6 +999,9 @@ document.querySelectorAll('#statusChips .chip').forEach(chip=>{
     render();
   });
 });
+// Rotating a phone / resizing across the breakpoint switches between list-only and the saved view.
+if(PHONE_MQ.addEventListener) PHONE_MQ.addEventListener('change', () => render());
+else if(PHONE_MQ.addListener) PHONE_MQ.addListener(() => render());
 document.querySelectorAll('#viewToggle button').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     document.querySelectorAll('#viewToggle button').forEach(b=>b.classList.remove('active'));
@@ -954,7 +1034,8 @@ function plMemberSet(id){ if(!plMembership.has(id)) plMembership.set(id, new Set
 function plAddBtn(song){
   if(!currentUser || !isEffectivelyPublished(song)) return '';
   const isSaved = plMembership.has(song.id) && plMembership.get(song.id).size > 0;
-  return `<button class="pl-add-btn${isSaved ? ' saved' : ''}" type="button" title="${isSaved ? 'Saved \u2014 click to change playlists' : 'Add to playlist'}" onclick="event.preventDefault(); event.stopPropagation(); openAddToPlaylist(['${song.id}']);">${isSaved ? '✓' : '＋'}</button>`;
+  const mark = `<svg width="12" height="14" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1.5h10a.5.5 0 0 1 .5.5v12.2a.3.3 0 0 1-.48.24L7 10.8l-5.02 3.64A.3.3 0 0 1 1.5 14.2V2a.5.5 0 0 1 .5-.5Z" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  return `<button class="pl-add-btn${isSaved ? ' saved' : ''}" type="button" title="${isSaved ? 'Saved \u2014 change playlists' : 'Save to playlist'}" aria-label="${isSaved ? 'Saved to a playlist' : 'Save to playlist'}" onclick="event.preventDefault(); event.stopPropagation(); openAddToPlaylist(['${song.id}']);">${mark}</button>`;
 }
 function aplToast(msg){
   let t = document.getElementById('aplToast');
@@ -1007,8 +1088,8 @@ async function openAddToPlaylist(ids, label){
     const mineNow = single ? plMemberSet(ids[0]) : null;
     ov.innerHTML = `<div class="apl-modal"><h3>${heading}</h3><div class="apl-sub">${esc(label)}</div>
       ${lists.map(p => single
-        ? `<label class="apl-item apl-check"><span class="lbl"><input type="checkbox" data-id="${p.id}" data-name="${esc(p.name)}" ${mineNow.has(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></span><span class="meta">${counts[p.id] || 0} songs</span></label>`
-        : `<button class="apl-item" data-id="${p.id}" data-name="${esc(p.name)}"><span>${esc(p.name)}</span><span class="meta">${counts[p.id] || 0} songs</span></button>`).join('')}
+        ? `<label class="apl-item apl-check"><span class="lbl"><input type="checkbox" data-id="${p.id}" data-name="${esc(p.name)}" ${mineNow.has(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></span><span class="meta">${counts[p.id] || 0} song${(counts[p.id] || 0) === 1 ? '' : 's'}</span></label>`
+        : `<button class="apl-item" data-id="${p.id}" data-name="${esc(p.name)}"><span>${esc(p.name)}</span><span class="meta">${counts[p.id] || 0} song${(counts[p.id] || 0) === 1 ? '' : 's'}</span></button>`).join('')}
       <button class="apl-item" id="aplNew"><span>\uff0b New playlist</span></button>
       <div class="apl-actions"><button class="creator-link" id="aplCancel" type="button">${single ? 'Done' : 'Cancel'}</button></div></div>`;
     if(single){
@@ -1058,6 +1139,7 @@ async function openAddToPlaylist(ids, label){
 
 function refreshCreatorUI(){
   const creatorLink = document.getElementById('creatorLink');
+  creatorLink.classList.toggle('is-signout', !!currentUser);
   if(currentUser){
     creatorLink.textContent = 'Sign Out';
     creatorLink.classList.toggle('active', creatorMode);
@@ -1189,7 +1271,7 @@ async function renderSongOfDay(){
         </div>
         <div class="sod-body">
           <div class="sod-eyebrow">Song of the Day</div>
-          <div class="sod-title">${chosen.zh} · ${chosen.en}</div>
+          <div class="sod-title"><span class="sod-zh">${chosen.zh}</span> <span class="sod-en">${chosen.en || ''}</span></div>
           <div class="sod-artist">${artistChipsHTML(chosen.artist)}${chosen.year ? ` · ${chosen.year}` : ''}</div>
           ${chosen.context ? `<div class="sod-about">${renderSimpleMarkdown(chosen.context)}</div>` : ''}
           ${chosen.tags && chosen.tags.length ? `<div class="sod-tags">${chosen.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>` : ''}
@@ -1263,7 +1345,7 @@ document.getElementById('randomSongBtn').addEventListener('click', () => {
 <a href='/creator/add-song' id='addSongLink' style='display:none; position:fixed; bottom:24px; right:24px; z-index:90;
   align-items:center; gap:8px; padding:16px 26px; border-radius:32px;
   background:#6b3f1d; color:#fff; text-decoration:none;
-  font-family:\'JetBrains Mono\',monospace; font-size:15px; font-weight:500;
+  font-family:&quot;JetBrains Mono&quot;,monospace; font-size:13px; font-weight:500;
   box-shadow:0 4px 16px rgba(0,0,0,.3);'>+ Add Song</a>
 
 <div id="aboutModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; align-items:center; justify-content:center; padding:20px;">

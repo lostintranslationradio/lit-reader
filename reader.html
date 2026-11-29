@@ -35,12 +35,22 @@
   font-display:swap;
 }
 @font-face{
+  /* Same face, letters and digits only: English titles keep KN Bobohei's look,
+     while its full-width CJK punctuation (， ’ ·) falls back to a Latin font. */
+  font-family:'KN Bobohei Latin';
+  src:url('assets/fonts/KNBobohei-Bold.ttf') format('truetype');
+  font-weight:700;
+  font-display:swap;
+  unicode-range:U+0020, U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-024F;
+}
+@font-face{
   font-family:'Hanzi Pinyin Top';
   src:url('assets/fonts/Hanzi-Pinyin-Font_top.ttf') format('truetype');
   font-display:swap;
 }
 :root{
   --font-title:'KN Bobohei', var(--font-han, 'Noto Serif SC', serif);
+  --font-title-en:'KN Bobohei Latin', 'Changa One', 'Inter', sans-serif;
   --font-brand:'Changa One', var(--font-title);
     --font-han:'Noto Serif SC', serif;
     --font-en:'Inter', sans-serif;
@@ -61,6 +71,7 @@
     --hsk79:#1f8f83;
     --beyond:#111111;
   }
+  :root{ --icon-person:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z'/%3E%3C/svg%3E"); }
   *{box-sizing:border-box;}
   body{
     margin:0;
@@ -413,92 +424,121 @@
     justify-content:space-between;
     gap:10px;
   }
-  #plQueueBar{
-    margin:0 0 14px; border:1px solid var(--rule); border-radius:10px;
-    background:var(--surface); font-family:'Inter',sans-serif; overflow:hidden;
+  /* ---------- Title-row buttons: start playlist · bookmark · settings ---------- */
+  .reader-heading > span:first-child{ flex:1 1 auto; min-width:0; }
+  .head-actions{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .head-icon{
+    width:34px; height:34px; padding:0; flex-shrink:0; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    border-radius:50%; border:1px solid var(--rule); background:var(--surface); color:var(--text-dim);
+    transition:border-color .15s, color .15s;
   }
-  .plq-top{ display:flex; align-items:center; gap:8px; padding:8px 10px; }
-  .plq-info{ flex:1; min-width:0; }
-  .plq-label{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .plq-pos{ font-size:12px; color:var(--text-dim); }
-  .plq-btn{ background:none; border:1px solid var(--rule); border-radius:16px; color:var(--text-dim); cursor:pointer; font-size:12px; padding:5px 11px; }
-  .plq-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--text); }
-  .plq-btn:disabled{ opacity:.35; cursor:default; }
-  .plq-note{ padding:8px 12px; font-size:12px; color:var(--accent); border-top:1px solid var(--rule); background:rgba(184,134,58,.08); }
-  .plq-list{ border-top:1px solid var(--rule); max-height:240px; overflow:auto; }
-  .plq-item{ display:flex; gap:10px; align-items:baseline; padding:8px 12px; text-decoration:none; color:var(--text); font-size:13px; border-bottom:1px solid var(--rule); }
+  .head-icon:hover{ border-color:var(--accent); color:var(--accent); }
+  .pl-start{
+    display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 14px 0 10px; flex-shrink:0;
+    border-radius:17px; border:1px solid var(--rule); background:var(--surface); color:var(--text-dim);
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:400; white-space:nowrap; cursor:pointer;
+    transition:border-color .15s, color .15s;
+  }
+  .pl-start:hover{ border-color:var(--accent); color:var(--accent); }
+  .pl-start svg{ flex-shrink:0; }
+
+  /* ---------- Player bar, docked under the video ----------
+     It sizes itself from its OWN width (container query), so it stacks
+     cleanly on phones and in the narrower two-column tablet layout. */
+  #plQueueBar{
+    container-type:inline-size;
+    margin:0 0 24px; background:var(--surface); font-family:'Inter',sans-serif; overflow:hidden;
+    border:1px solid var(--rule); border-top:none; border-radius:0 0 4px 4px;
+  }
+  .reader.has-bar .video-wrap:not(.mini){ border-radius:4px 4px 0 0; margin-bottom:0; }
+  .video-wrap.mini ~ #plQueueBar{ border-top:1px solid var(--rule); border-radius:4px; }
+  .plq-main{
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    align-items:center; gap:6px; padding:6px 8px 6px 14px;
+  }
+  .plq-info{ min-width:0; }
+  .plq-label{ font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .plq-pos{ font-size:11px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .plq-transport{ display:flex; align-items:center; justify-content:center; gap:2px; }
+  .plq-tools{ display:flex; align-items:center; justify-content:flex-end; gap:2px; }
+  .plq-icon{
+    position:relative; width:32px; height:32px; padding:0; flex-shrink:0; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:none; border-radius:50%; background:none; color:var(--text-dim);
+  }
+  .plq-icon svg{ width:18px; height:18px; }
+  .plq-icon:hover:not(:disabled){ color:var(--text); background:var(--surface-raised); }
+  .plq-icon:disabled{ opacity:.3; cursor:default; }
+  .plq-icon.on{ color:var(--accent); }
+  .plq-icon.on::after{ content:''; position:absolute; bottom:2px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:currentColor; }
+  .plq-play{
+    width:36px; height:36px; margin:0 4px; padding:0; flex-shrink:0; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:none; border-radius:50%; background:var(--text); color:var(--surface);
+  }
+  .plq-play svg{ width:18px; height:18px; }
+  .plq-play:hover{ opacity:.88; }
+  .plq-save{ font-family:'JetBrains Mono',monospace; font-size:10px; background:none; border:1px solid var(--accent); color:var(--accent); border-radius:14px; padding:4px 10px; margin:0 4px; cursor:pointer; white-space:nowrap; }
+  .plq-save:hover{ background:rgba(184,134,58,.12); }
+  .plq-save .short{ display:none; }
+  .plq-note{ padding:8px 14px; font-size:12px; color:var(--accent); border-top:1px solid var(--rule); background:rgba(184,134,58,.08); }
+  .plq-list{ position:relative; border-top:1px solid var(--rule); max-height:196px; overflow:auto; overscroll-behavior:contain; }
+  .plq-sec{ padding:8px 14px 4px; display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
+  .plq-sec .acts{ display:flex; gap:12px; }
+  .plq-sec button{ background:none; border:none; padding:0; color:var(--accent); cursor:pointer; font-size:10px; font-family:inherit; letter-spacing:.06em; text-transform:uppercase; }
+  .plq-sec button:hover{ color:var(--text); }
+  .plq-empty{ padding:10px 14px 12px; font-size:12px; color:var(--text-dim); }
+  .plq-item{ display:flex; gap:10px; align-items:baseline; padding:8px 14px; text-decoration:none; color:var(--text); font-size:13px; border-bottom:1px solid var(--rule); }
   .plq-item:last-child{ border-bottom:none; }
   .plq-item:hover{ background:var(--surface-raised); }
   .plq-item.current{ background:rgba(184,134,58,.12); }
   .plq-item .n{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim); min-width:18px; }
+  .plq-item .t{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .plq-item .zh{ font-family:'Noto Serif SC',serif; font-weight:600; }
   .plq-item .en{ color:var(--text-dim); font-size:12px; }
-  .pl-start{
-    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:400; background:none;
-    border:1px solid var(--rule); border-radius:18px; align-items:center; gap:2px;
-    color:var(--text-dim); cursor:pointer; padding:8px 14px; margin:0 0 0 auto; white-space:nowrap;
-  }
-  .pl-start:hover{ color:var(--accent); border-color:var(--accent); }
-  .pl-start-short{ display:none; }
-  .reader-heading > span:first-child{ flex:1 1 auto; min-width:0; }
-  .reader-heading #plStartBtn + #plWrap{ margin-left:8px !important; }
-  .plq-head{ display:flex; align-items:center; gap:4px; padding:10px 12px 0 14px; }
-  .plq-transport{ display:flex; align-items:center; justify-content:center; gap:10px; padding:6px 12px 12px; }
-  .plq-icon{ position:relative; width:38px; height:38px; border:none; background:none; border-radius:50%; color:var(--text-dim); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
-  .plq-icon:hover:not(:disabled){ color:var(--text); background:var(--surface-raised); }
-  .plq-icon:disabled{ opacity:.3; cursor:default; }
-  .plq-icon.on{ color:var(--accent); }
-  .plq-icon.on::after{ content:''; position:absolute; bottom:3px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:currentColor; }
-  .plq-play{ width:46px; height:46px; border:none; border-radius:50%; background:var(--text); color:var(--surface); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
-  .plq-play:hover{ opacity:.85; }
-  .plq-save{ font-family:'JetBrains Mono',monospace; font-size:10px; background:none; border:1px solid var(--accent); color:var(--accent); border-radius:14px; padding:5px 11px; cursor:pointer; white-space:nowrap; margin:0 4px; }
-  .plq-save:hover{ background:rgba(184,134,58,.12); }
-  .plq-controls{ display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px; border-bottom:1px solid var(--rule); }
-  .plq-chip{ font-family:'JetBrains Mono',monospace; font-size:10px; background:none; border:1px solid var(--rule); border-radius:14px; color:var(--text-dim); cursor:pointer; padding:4px 10px; white-space:nowrap; }
-  .plq-chip:hover{ border-color:var(--accent); color:var(--text); }
-  .plq-chip.on{ border-color:var(--accent); color:var(--accent); background:rgba(184,134,58,.1); }
-  .plq-sec{ padding:7px 12px 4px; display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
-  .plq-sec button{ background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:10px; font-family:inherit; text-transform:uppercase; }
-  .plq-sec button:hover{ color:var(--text); }
+  .plq-item.played{ opacity:.55; }
+  .plq-row.played .rm{ opacity:.55; }
   .plq-row{ display:flex; align-items:center; border-bottom:1px solid var(--rule); }
+  .plq-row:last-child{ border-bottom:none; }
   .plq-row .plq-item{ flex:1; min-width:0; border-bottom:none; }
-  .plq-row .rm{ background:none; border:none; color:var(--text-dim); cursor:pointer; padding:8px 12px; font-size:12px; }
+  .plq-row .rm{ background:none; border:none; color:var(--text-dim); cursor:pointer; padding:8px 14px; font-size:12px; align-self:stretch; }
   .plq-row .rm:hover{ color:var(--hsk4); }
-  .plq-add{ border-bottom:1px solid var(--rule); padding:10px 12px; background:var(--surface-raised); }
-  .plq-add input{ width:100%; box-sizing:border-box; background:var(--surface); border:1px solid var(--rule); border-radius:6px; padding:8px 10px; color:var(--text); font-size:13px; outline:none; }
-  .plq-add input:focus{ border-color:var(--accent); }
-  .plq-res{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 4px; font-size:13px; cursor:pointer; border-radius:4px; }
-  .plq-res:hover{ background:var(--surface); }
+  .plq-res{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 6px; font-size:13px; cursor:pointer; border-radius:6px; }
+  .plq-res:hover{ background:var(--surface-raised); }
   .plq-res .zh{ font-family:'Noto Serif SC',serif; font-weight:600; }
   .plq-res .sm{ color:var(--text-dim); font-size:11px; }
-  .plq-res .add{ color:var(--accent); font-size:14px; }
-  /* compact single-row player bar */
-  .plq-row{ display:flex; align-items:center; gap:6px; padding:5px 8px 5px 14px; }
-  #plQueueBar > .plq-row{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
-  #plqList .plq-row{ padding:0 4px 0 0; gap:0; }
-  .plq-info{ flex:1; min-width:0; }
-  .plq-label{ font-size:9px; }
-  .plq-pos{ font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .plq-transport{ display:flex; align-items:center; gap:0; padding:0; }
-  .plq-tools{ display:flex; align-items:center; gap:0; justify-self:end; }
-  .plq-icon{ width:30px; height:30px; }
-  .plq-icon svg{ width:17px; height:17px; }
-  .plq-play{ width:34px; height:34px; margin:0 2px; }
-  .plq-play svg{ width:18px; height:18px; }
-  .plq-icon.on::after{ bottom:1px; width:3px; height:3px; margin-left:-1.5px; }
-  .plq-save{ font-size:9px; padding:3px 9px; margin:0 2px; }
-  /* player bar docked to the video: one coherent unit, dark like the video */
-  #plQueueBar{
-    margin:0 0 24px; border:1px solid var(--rule); border-top:none; border-radius:0 0 4px 4px;
+  .plq-res .add{ color:var(--accent); font-size:14px; flex-shrink:0; }
+  /* Narrow bar: title + tools on top, transport centred on its own row */
+  @container (max-width: 540px){
+    .plq-main{ grid-template-columns:minmax(0,1fr) auto; row-gap:2px; padding:8px 6px 6px 12px; }
+    .plq-info{ grid-row:1; grid-column:1; }
+    .plq-tools{ grid-row:1; grid-column:2; }
+    .plq-transport{ grid-row:2; grid-column:1 / -1; gap:12px; }
+    .plq-icon{ width:36px; height:36px; }
+    .plq-play{ width:42px; height:42px; }
+    .plq-save .long{ display:none; }
+    .plq-save .short{ display:inline; }
   }
-  .reader.has-bar .video-wrap:not(.mini){ border-radius:4px 4px 0 0; margin-bottom:0; }
-  .video-wrap.mini ~ #plQueueBar{ border-radius:4px; border-top:1px solid var(--rule); }
-  .plq-play:hover{ opacity:.9; }
-  .plq-item{ padding:6px 12px; font-size:12px; }
-  @media (max-width:600px){
-    #plQueueBar > .plq-row{ grid-template-columns:minmax(0,1fr) auto; padding:6px 8px 6px 12px; row-gap:2px; }
-    .plq-tools{ order:2; }
-    .plq-transport{ order:3; grid-column:1 / -1; justify-content:center; gap:6px; }
+
+  /* ---------- Phones: now-playing strip (the video doesn't float on phones) ---------- */
+  .np-bar{ display:none; }
+  @media (max-width: 760px){
+    .np-bar{
+      position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); z-index:58;
+      display:flex; align-items:center; gap:2px; padding:6px 6px 6px 14px;
+      background:var(--surface); border:1px solid var(--rule); border-radius:12px;
+      box-shadow:0 8px 28px rgba(0,0,0,.16);
+      transform:translateY(calc(100% + 24px)); transition:transform .22s ease; pointer-events:none;
+    }
+    .np-bar.show{ transform:none; pointer-events:auto; }
+    .np-info{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:1px; background:none; border:none; padding:0; cursor:pointer; text-align:left; color:var(--text); }
+    .np-zh{ font-family:var(--font-title); font-size:15px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .np-en{ font-size:11px; color:var(--text-dim); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .np-bar .plq-icon{ width:38px; height:38px; }
+    .np-bar .plq-play{ width:40px; height:40px; }
+    body.np-on #mobileVocabFab{ bottom:80px; }
+    body.np-on main{ padding-bottom:120px; }
   }
   #readerEditLink{
     position:fixed; top:16px; right:16px; z-index:70;
@@ -509,6 +549,7 @@
   }
   #readerEditLink:hover{ border-color:var(--accent); color:var(--accent); }
   #readerHeadingEn{
+    font-family:var(--font-title-en);
     font-size:17px;
     font-weight:500;
     color:var(--text-dim);
@@ -613,6 +654,7 @@
     -webkit-tap-highlight-color:transparent;
     transition:background .15s, padding .15s;
   }
+  .word-glue{ display:flex; flex-wrap:nowrap; gap:0 4px; }
   .word-space{
     width:14px;
     flex-shrink:0;
@@ -1023,10 +1065,9 @@
     #mobileSettingsFab{
       display:inline-flex; align-items:center; justify-content:center;
       position:static;
-      width:34px; height:34px; border-radius:50%;
+      width:34px; height:34px; border-radius:50%; padding:0; flex-shrink:0;
       border:1px solid var(--accent); background:rgba(184,134,58,.15);
-      color:var(--accent); font-size:16px; cursor:pointer;
-      vertical-align:middle; margin-left:8px;
+      color:var(--accent); cursor:pointer;
     }
     .settings-box{
       display:none;
@@ -1236,65 +1277,48 @@
     vertical-align:middle;
   }
   @media (max-width: 760px){
-    main{ flex-direction:column; padding:22px 16px 60px; gap:20px; }
-    .reader{ max-width:100%; padding:24px 20px; }
+    main{ flex-direction:column; }
+    .reader{ max-width:100%; }
     aside{ position:static; flex:1 1 auto; width:100%; padding:0; border:none; background:none; }
-    header{ padding:16px 18px; }
-    .title{ font-size:18px; }
     .controls{ gap:12px 14px; font-size:11px; }
     .level-control input[type=range]{ width:70px; }
     .hanzi{ font-size:23px; }
     .library-btn-text{ display:none; }
-    .library-btn{ padding:9px 12px; }
   }
 
-  /* ---- phone polish ---- */
+  /* ---- tablets: two columns, but tighter so lyrics aren't squeezed ---- */
+  @media (min-width: 761px) and (max-width: 1040px){
+    header{ padding:16px 20px; }
+    main{ padding:24px 18px 80px; gap:18px; }
+    .reader{ padding:28px 26px; }
+    aside{ flex-basis:236px; }
+  }
+  /* ---- phones ---- */
   @media (max-width: 760px){
     header{ padding:10px 12px; }
-    .header-inner{ gap:8px; grid-template-columns:auto 1fr auto; }
-    .header-inner .brand{ text-align:center; min-width:0; }
+    .header-inner{ grid-template-columns:auto minmax(0,1fr) auto; gap:8px; }
+    .header-inner > div:last-child{ gap:6px !important; }
+    .brand{ min-width:0; }
     .header-inner .eyebrow{ font-size:8px; letter-spacing:.12em; }
-    .title{ font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .about-q{ width:18px; height:18px; font-size:10px; margin-left:4px; }
+    .title{ display:block; max-width:100%; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .library-btn{ padding:7px 11px; font-size:10px; }
-    #howToUseLink{ padding:7px 10px; }
-    main{ padding:10px 8px 70px; gap:14px; }
-    .reader{ padding:16px 14px; border-radius:8px; }
-    .reader-heading{ font-size:21px; margin-bottom:4px; align-items:flex-start; }
-    #readerHeadingEn{ font-size:13px; display:block; }
+    .library-btn.glow{ animation:none; }
+    #howToUseLink, #myAccountLink{ font-size:0; padding:0; width:32px; height:32px; justify-content:center; }
+    #howToUseLink::before{ content:'?'; font-size:14px; }
+    #myAccountLink::before{ content:''; width:15px; height:15px; background:currentColor; -webkit-mask:var(--icon-person) center / contain no-repeat; mask:var(--icon-person) center / contain no-repeat; }
+    main{ padding:10px 8px 70px; gap:14px; align-items:stretch; }
+    .reader{ flex:0 0 auto; width:100%; padding:16px 14px; border-radius:8px; }
+    .reader-heading{ font-size:21px; margin-bottom:4px; align-items:flex-start; flex-wrap:nowrap; gap:8px; }
+    #readerHeadingEn{ font-size:13px; display:block; margin-top:2px; }
     .reader-sub{ font-size:10px; line-height:1.6; margin-bottom:10px; }
-    .pl-start{ padding:6px 10px; font-size:10px; }
-    .pl-start-long{ display:none; }
-    .pl-start-short{ display:inline; }
+    .head-actions{ gap:6px; }
+    .pl-start{ width:34px; padding:0; justify-content:center; }
+    .pl-start .lbl{ display:none; }
+    .video-wrap{ border-radius:8px; }
     .reader.has-bar .video-wrap:not(.mini){ border-radius:8px 8px 0 0; }
     #plQueueBar{ border-radius:0 0 8px 8px; }
-    .video-wrap{ border-radius:8px; }
     .context-block{ margin:12px 0; }
-    #mobileSettingsFab{ width:30px; height:30px; font-size:14px; margin-left:4px; flex-shrink:0; }
-    /* header: never wider than the screen */
-    header, .header-inner{ max-width:100%; min-width:0; }
-    .header-inner{ grid-template-columns:auto minmax(0,1fr) auto; }
-    .header-inner > div:last-child{ gap:6px !important; }
-    .library-btn.glow{ animation:none; }
-    #howToUseLink, #myAccountLink{ font-size:0; padding:0; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; }
-    #howToUseLink::before{ content:'?'; font-size:14px; }
-    #myAccountLink::before{ content:'\1F464'; font-size:14px; }
-    .brand{ min-width:0; }
-    .title{ display:block; max-width:100%; }
-    /* title row */
-    .reader-heading{ flex-wrap:nowrap; gap:4px; }
-    main{ align-items:stretch; }
-    .reader{ flex:0 0 auto; width:100%; box-sizing:border-box; }
-    #readerHeadingEn{ display:block; margin-top:2px; }
-    #plWrap{ margin-left:0 !important; }
-    #plBtn{ padding:5px 9px !important; }
-    /* player bar */
-    .plq-row{ padding:4px 6px 4px 10px; }
-    .plq-transport{ order:3; justify-content:center; gap:10px; padding:0 6px; }
-    .plq-icon{ width:34px; height:34px; }
-    .plq-play{ width:38px; height:38px; }
-    /* saved-words FAB */
-    #mobileVocabFab{ width:44px; height:44px; font-size:17px; bottom:14px; right:12px; opacity:.92; }
+    #mobileVocabFab{ width:44px; height:44px; font-size:17px; bottom:14px; right:12px; opacity:.92; transition:bottom .22s ease; }
   }
   @media (max-width: 400px){ .level-pct{ display:none; } }
   .remove{ background:none;border:none; color:var(--text-dim); font-size:14px; cursor:pointer; padding:4px; }
@@ -1345,12 +1369,14 @@
     <div class="reader-heading" id="readerHeading">
       <span><span id="readerHeadingZh"></span><span id="readerHeadingEn"></span></span>
       <a id="readerEditLink" href="#" style="display:none;" title="Edit this song">✎ Edit</a>
-      <button id="plStartBtn" class="pl-start" type="button" style="display:none;" title="Start a playlist / queue">＋ <span class="pl-start-long">Start a playlist</span><span class="pl-start-short">Playlist</span></button>
-      <span id="plWrap" style="display:none; position:relative; margin-left:10px; vertical-align:middle;">
-        <button id="plBtn" class="library-btn" style="cursor:pointer; padding:7px 10px; display:inline-flex; align-items:center;" title="Save to playlist" aria-label="Save to playlist"></button>
-        <div id="plPop" style="display:none; position:absolute; top:100%; left:0; z-index:80; min-width:220px; margin-top:6px; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); font-family:'Inter',sans-serif; font-size:13px; font-weight:400;"></div>
+      <div class="head-actions">
+      <button id="plStartBtn" class="pl-start" type="button" style="display:none;" title="Start a playlist" aria-label="Start a playlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><span class="lbl">Start a playlist</span></button>
+      <span id="plWrap" style="display:none; position:relative;">
+        <button id="plBtn" class="head-icon" type="button" title="Save to playlist" aria-label="Save to playlist"></button>
+        <div id="plPop" style="display:none; position:absolute; top:100%; right:0; z-index:80; min-width:220px; max-width:calc(100vw - 24px); margin-top:6px; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); font-family:'Inter',sans-serif; font-size:13px; font-weight:400;"></div>
       </span>
-      <button id="mobileSettingsFab" title="Settings">⚙️</button>
+      <button id="mobileSettingsFab" type="button" title="Reading settings" aria-label="Reading settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54a7.3 7.3 0 0 0 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+      </div>
     </div>
     <div class="reader-sub" id="readerSub"></div>
     <div id="videoSentinel" style="height:1px;"></div>
@@ -1370,7 +1396,7 @@
     </div>
     <div class="video-mini-spacer" id="videoMiniSpacer"></div>
     <div id="plQueueBar" style="display:none;">
-      <div class="plq-row">
+      <div class="plq-main">
         <div class="plq-info">
           <div class="plq-label" id="plqLabel"></div>
           <div class="plq-pos" id="plqPos"></div>
@@ -1385,7 +1411,7 @@
         <div class="plq-tools">
           <button type="button" class="plq-icon" id="plqAuto" title="Autoplay: play a new song when the queue ends" aria-label="Autoplay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8c-2.2 0-4 1.8-4 4s1.8 4 4 4c3 0 7-8 10-8 2.2 0 4 1.8 4 4s-1.8 4-4 4c-3 0-7-8-10-8z"/></svg></button>
           <button type="button" class="plq-icon" id="plqAddBtn" title="Add songs" aria-label="Add songs"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
-          <button type="button" class="plq-save" id="plqSave" style="display:none;">Save playlist</button>
+          <button type="button" class="plq-save" id="plqSave" style="display:none;"><span class="long">Save playlist</span><span class="short">Save</span></button>
           <button type="button" class="plq-icon" id="plqToggle" title="Show queue" aria-label="Show queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 10l5 5 5-5z"/></svg></button>
         </div>
       </div>
@@ -1543,6 +1569,13 @@
     </div>
   </aside>
 </main>
+
+<div class="np-bar" id="nowPlayingBar" aria-label="Now playing">
+  <button type="button" class="np-info" id="npInfo" title="Back to the player"><span class="np-zh" id="npZh"></span><span class="np-en" id="npEn"></span></button>
+  <button type="button" class="plq-icon" id="npPrev" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+  <button type="button" class="plq-play" id="npPlay" title="Play / pause" aria-label="Play or pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+  <button type="button" class="plq-icon" id="npNext" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+</div>
 
 <button id="mobileVocabFab" title="Saved words">
   ★<span id="mobileVocabBadge" style="display:none;">0</span>
@@ -1979,6 +2012,18 @@ function render(){
       const isPunct = tok.h.length===1 && /[。，！？]/.test(tok.h);
       if(isPunct){
         w.innerHTML = `<span class="pinyin"></span><span class="hanzi" style="color:var(--text-dim)">${tok.h}</span><span class="gloss"></span>`;
+        // Keep punctuation on the same row as the word before it, so a comma
+        // never wraps onto a line of its own on narrow screens.
+        const prev = lineEl.lastElementChild;
+        if(prev && prev.classList.contains('word-glue')){ prev.appendChild(w); return; }
+        if(prev && prev.classList.contains('word')){
+          const glue = document.createElement('div');
+          glue.className = 'word-glue';
+          lineEl.replaceChild(glue, prev);
+          glue.appendChild(prev);
+          glue.appendChild(w);
+          return;
+        }
         lineEl.appendChild(w);
         return;
       }
@@ -4431,11 +4476,12 @@ function renderQueueBar(){
   if(!active){ syncMiniControls(); return; }
   const inPl = currentInPlaylist();
   const isDraft = !hasPl;
-  document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'New playlist · not saved';
+  document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'New playlist';
   const parts = [];
   if(hasPl) parts.push(inPl ? `Song ${plIndex + 1} of ${plQueue.length}` : `${plQueue.length} songs`);
   else { const tot = userQueue.length + (userQueue.some(s => s.id === SONG_ID) ? 0 : 1); parts.push(`${tot} song${tot === 1 ? '' : 's'}`); }
   if(hasPl && hasQ) parts.push(`${userQueue.length} up next`);
+  if(!hasPl) parts.push('not saved');
   if(loopOn) parts.push('repeating');
   document.getElementById('plqPos').textContent = parts.join(' · ');
   document.getElementById('plqSave').style.display = isDraft ? '' : 'none';
@@ -4451,40 +4497,101 @@ function renderQueueBar(){
   document.getElementById('plqBody').style.display = queueOpen ? 'block' : 'none';
   renderPlayIcon();
 
-  let html = '';
+  // Queue list, Spotify-style: Played · Now playing · Up next. It opens
+  // scrolled to "Up next", so long playlists stay compact; scrolling up
+  // (or "↑ Played") reveals what already played.
+  const title = s => `<span class="t"><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en || '')}</span></span>`;
+  const curSong = { id: SONG_ID, zh: SONG ? SONG.zh : '', en: SONG ? (SONG.en || '') : '' };
+  let played = [], current = '', upNext = [], hasExtras = false, nUpNext = 0;
   if(isDraft){
-    const inDraft = userQueue.some(s => s.id === SONG_ID);
-    if(!inDraft){
-      html += `<a class="plq-item current" href="${songHref(SONG_ID)}" data-cur="1"><span class="n">\u25b6</span><span><span class="zh">${qEsc(SONG ? SONG.zh : '')}</span> <span class="en">${qEsc(SONG ? (SONG.en || '') : '')}</span></span></a>`;
-    }
-    html += userQueue.map((s, i) => { const cur = s.id === SONG_ID; return `<div class="plq-row">
-      <a class="plq-item ${cur ? 'current' : ''}" href="${songHref(s.id)}" data-q="${i}"><span class="n">${cur ? '\u25b6' : i + (inDraft ? 1 : 2)}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
-      <button class="rm" type="button" data-rm="${i}" title="Remove">✕</button></div>`; }).join('');
+    const idx = userQueue.findIndex(s => s.id === SONG_ID);
+    const row = (s, i, kind) => `<div class="plq-row ${kind}">
+      <a class="plq-item ${kind}" href="${songHref(s.id)}" data-q="${i}"><span class="n">${kind === 'current' ? '▶' : i + 1}</span>${title(s)}</a>
+      <button class="rm" type="button" data-rm="${i}" title="Remove" aria-label="Remove">✕</button></div>`;
+    userQueue.forEach((s, i) => {
+      if(idx >= 0 && i < idx) played.push(row(s, i, 'played'));
+      else if(i === idx) current = row(s, i, 'current');
+      else upNext.push(row(s, i, ''));
+    });
+    if(idx < 0) current = `<a class="plq-item current" href="${songHref(SONG_ID)}" data-cur="1"><span class="n">▶</span>${title(curSong)}</a>`;
   } else {
-    if(hasQ){
-      html += `<div class="plq-sec"><span>Up next</span><button type="button" data-clear="1">Clear</button></div>`;
-      html += userQueue.map((s, i) => `<div class="plq-row">
-        <a class="plq-item" href="${songHref(s.id)}" data-q="${i}"><span class="n">${i + 1}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
-        <button class="rm" type="button" data-rm="${i}" title="Remove from queue">✕</button></div>`).join('');
-    }
-    html += `<div class="plq-sec"><span>${qEsc(plName)}</span></div>`;
-    html += plQueue.map((s, i) => `<a class="plq-item ${inPl && i === plIndex ? 'current' : ''}" href="${songHref(s.id)}" data-pl="${i}"><span class="n">${inPl && i === plIndex ? '▶' : i + 1}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>`).join('');
+    // Songs added with ＋ while a saved playlist plays go first, then the rest of the playlist.
+    hasExtras = hasQ;
+    userQueue.forEach((s, i) => upNext.push(`<div class="plq-row">
+      <a class="plq-item" href="${songHref(s.id)}" data-q="${i}"><span class="n">+</span>${title(s)}</a>
+      <button class="rm" type="button" data-rm="${i}" title="Remove from queue" aria-label="Remove from queue">✕</button></div>`));
+    const plRow = (s, i, kind) => `<a class="plq-item ${kind}" href="${songHref(s.id)}" data-pl="${i}"><span class="n">${kind === 'current' ? '▶' : i + 1}</span>${title(s)}</a>`;
+    const playedUpTo = inPl ? plIndex : plIndex + 1;   // off-playlist (e.g. autoplay): everything up to the last one counts as played
+    plQueue.forEach((s, i) => {
+      if(inPl && i === plIndex) current = plRow(s, i, 'current');
+      else if(i < playedUpTo) played.push(plRow(s, i, 'played'));
+      else upNext.push(plRow(s, i, ''));
+    });
+    if(!inPl) current = `<a class="plq-item current" href="${songHref(SONG_ID)}" data-cur="1"><span class="n">▶</span>${title(curSong)}</a>`;
   }
+  nUpNext = upNext.length;
+  let html = '';
+  if(played.length) html += `<div class="plq-sec"><span>Played</span></div>` + played.join('');
+  html += `<div class="plq-sec"><span>Now playing</span></div>` + current;
+  const upActions = (played.length ? `<button type="button" data-earlier="1">↑ Played · ${played.length}</button>` : '') +
+                    (hasExtras ? `<button type="button" data-clear="1">Clear queue</button>` : '');
+  html += `<div class="plq-sec" id="plqUpNext"><span>Up next${shuffleOn && nUpNext > 1 ? ' · shuffled' : ''}</span>${upActions ? `<span class="acts">${upActions}</span>` : ''}</div>`;
+  html += nUpNext ? upNext.join('')
+    : `<div class="plq-empty">${autoplayOn ? 'Autoplay will pick a new song next.' : (isDraft ? 'Add songs with ＋ to keep going.' : 'That’s the end of this playlist.')}</div>`;
+
   const listEl = document.getElementById('plqList');
+  // Re-anchor on "Up next" when the song changes or the list is opened;
+  // otherwise keep wherever the listener has scrolled to.
+  const anchor = SONG_ID + '|' + (queueOpen ? 1 : 0) + '|' + played.length + '|' + (isDraft ? 'd' : PLAYLIST_ID);
+  const keepTop = listEl.scrollTop;
   listEl.innerHTML = html;
-  listEl.style.display = html ? '' : 'none';
+  listEl.style.display = '';
+  if(queueOpen){
+    // The visible window is "Up next" to the end (capped by max-height), so a
+    // short remainder makes a short list and played songs sit above, out of view.
+    listEl.style.height = 'auto';                                // measure the content, not the old window
+    const up = document.getElementById('plqUpNext');
+    const upTop = up ? up.offsetTop : 0;
+    const frame = listEl.offsetHeight - listEl.clientHeight;   // the list's top border
+    listEl.style.height = (Math.min(196 - frame, listEl.scrollHeight - upTop) + frame) + 'px';
+    listEl.scrollTop = anchor !== plqListAnchor ? upTop : keepTop;
+  }
+  plqListAnchor = anchor;
 }
+var plqListAnchor = ''; // var: renderQueueBar may run before this line during start-up
 function syncMiniControls(){
   const active = barActive();
   const p = document.getElementById('vmPrev'), n = document.getElementById('vmNext');
   if(!p || !n) return;
   p.style.display = n.style.display = active ? '' : 'none';
-  p.disabled = (shuffleOn || !currentInPlaylist()) ? !shuffleHistory.length : !(plIndex > 0);
-  n.disabled = !peekNext() && !autoplayOn;
-  const vp = document.getElementById('vmPlay');
-  vp.innerHTML = plIsPlaying
+  const prevOff = (shuffleOn || !currentInPlaylist()) ? !shuffleHistory.length : !(plIndex > 0);
+  const nextOff = !peekNext() && !autoplayOn;
+  const icon = plIsPlaying
     ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  p.disabled = prevOff; n.disabled = nextOff;
+  document.getElementById('vmPlay').innerHTML = icon;
+  const np = document.getElementById('nowPlayingBar');
+  if(np){
+    document.getElementById('npPrev').disabled = prevOff;
+    document.getElementById('npNext').disabled = nextOff;
+    document.getElementById('npPlay').innerHTML = icon;
+    syncNowPlaying();
+  }
+}
+// Phones don't get the floating mini video, so once the player bar scrolls
+// out of view a small strip at the bottom keeps play / previous / next in reach.
+var plBarInView = true; // var: syncNowPlaying can run before this line during start-up
+function syncNowPlaying(){
+  const np = document.getElementById('nowPlayingBar');
+  if(!np) return;
+  const show = isMobileViewport() && barActive() && plBarInView === false && !!SONG;
+  np.classList.toggle('show', show);
+  document.body.classList.toggle('np-on', show);
+  if(SONG){
+    document.getElementById('npZh').textContent = SONG.zh || '';
+    document.getElementById('npEn').textContent = SONG.en || '';
+  }
 }
 function renderPlayIcon(){
   syncMiniControls();
@@ -4561,6 +4668,7 @@ document.getElementById('plqToggle').addEventListener('click', () => {
 });
 document.getElementById('plqAddBtn').addEventListener('click', openAddSongModal);
 document.getElementById('plqList').addEventListener('click', (e) => {
+  if(e.target.closest('[data-earlier]')){ document.getElementById('plqList').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if(e.target.closest('[data-clear]')){ userQueue = []; saveUserQueue(); return; }
   const rm = e.target.closest('[data-rm]');
   if(rm){ userQueue.splice(+rm.dataset.rm, 1); saveUserQueue(); return; }
@@ -4645,6 +4753,21 @@ document.getElementById('plqPlay').addEventListener('click', togglePlay);
 document.getElementById('vmPlay').addEventListener('click', togglePlay);
 document.getElementById('vmPrev').addEventListener('click', playPrev);
 document.getElementById('vmNext').addEventListener('click', playNext);
+document.getElementById('npPrev').addEventListener('click', playPrev);
+document.getElementById('npNext').addEventListener('click', playNext);
+document.getElementById('npPlay').addEventListener('click', togglePlay);
+document.getElementById('npInfo').addEventListener('click', () => {
+  document.getElementById('videoOuter').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+if('IntersectionObserver' in window){
+  new IntersectionObserver((entries) => {
+    const e = entries[0];
+    // "In view" also covers the bar being below the fold (only possible at the very top of the page).
+    plBarInView = e.isIntersecting || e.boundingClientRect.top > 0;
+    syncNowPlaying();
+  }, { threshold: 0 }).observe(document.getElementById('plQueueBar'));
+}
+window.addEventListener('resize', syncNowPlaying);
 document.getElementById('plqSave').addEventListener('click', async () => {
   if(!currentUser){ openAuthModal(); return; }
   ensureDraftHasCurrent();
