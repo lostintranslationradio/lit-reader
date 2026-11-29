@@ -126,6 +126,7 @@
     font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:400;
     text-decoration:none; vertical-align:middle; margin-left:6px;
   }
+  #aboutLink:hover{ color:var(--accent) !important; }
   .about-q:hover{ border-color:var(--accent); color:var(--accent); }
   .controls{
     display:flex;
@@ -262,6 +263,25 @@
     height:0;
     margin-bottom:24px;
   }
+.video-mini-controls{
+    display:none; position:absolute; left:0; right:0; top:20px; bottom:0; z-index:2;
+    align-items:center; justify-content:center; gap:14px;
+    background:linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.4));
+    opacity:0; transition:opacity .15s; pointer-events:none;
+  }
+  .video-wrap.mini .video-mini-controls{ display:flex; }
+  .video-wrap.mini:hover .video-mini-controls{ opacity:1; }
+  .video-mini-controls button{
+    pointer-events:auto; width:34px; height:34px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(0,0,0,.55); color:#fff; display:inline-flex; align-items:center; justify-content:center; padding:0;
+  }
+  .video-mini-controls button svg{ width:18px; height:18px; }
+  .video-mini-controls button:hover:not(:disabled){ background:rgba(0,0,0,.8); }
+  .video-mini-controls button:disabled{ opacity:.35; cursor:default; }
+  .video-mini-controls .vm-play{ width:42px; height:42px; background:#fff; color:#111; }
+  .video-mini-controls .vm-play:hover:not(:disabled){ background:#e8e8e8; }
+  #plStartBtn{ margin-top:10px; }
+  #plQueueBar{ margin-top:10px; }
   .video-mini-close{
     position:absolute;
     top:6px; right:6px;
@@ -450,6 +470,27 @@
   .plq-res .zh{ font-family:'Noto Serif SC',serif; font-weight:600; }
   .plq-res .sm{ color:var(--text-dim); font-size:11px; }
   .plq-res .add{ color:var(--accent); font-size:14px; }
+  /* compact single-row player bar */
+  .plq-row{ display:flex; align-items:center; gap:6px; padding:5px 8px 5px 14px; }
+  .plq-info{ flex:1; min-width:0; }
+  .plq-label{ font-size:9px; }
+  .plq-pos{ font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .plq-transport{ display:flex; align-items:center; gap:0; padding:0; }
+  .plq-tools{ display:flex; align-items:center; gap:0; }
+  .plq-icon{ width:30px; height:30px; }
+  .plq-icon svg{ width:17px; height:17px; }
+  .plq-play{ width:34px; height:34px; margin:0 2px; }
+  .plq-play svg{ width:18px; height:18px; }
+  .plq-icon.on::after{ bottom:1px; width:3px; height:3px; margin-left:-1.5px; }
+  .plq-save{ font-size:9px; padding:3px 9px; margin:0 2px; }
+  #plQueueBar{ margin:0 0 12px; border-radius:8px; }
+  .plq-item{ padding:6px 12px; font-size:12px; }
+  @media (max-width:600px){
+    .plq-row{ flex-wrap:wrap; padding:6px 8px 6px 12px; row-gap:2px; }
+    .plq-info{ flex:1 1 60%; }
+    .plq-tools{ order:2; }
+    .plq-transport{ order:3; flex:1 1 100%; justify-content:center; }
+  }
   #readerEditLink{
     position:fixed; top:16px; right:16px; z-index:70;
     font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:400;
@@ -1197,6 +1238,53 @@
     .library-btn-text{ display:none; }
     .library-btn{ padding:9px 12px; }
   }
+
+  /* ---- phone polish ---- */
+  @media (max-width: 760px){
+    header{ padding:10px 12px; }
+    .header-inner{ gap:8px; grid-template-columns:auto 1fr auto; }
+    .header-inner .brand{ text-align:center; min-width:0; }
+    .header-inner .eyebrow{ font-size:8px; letter-spacing:.12em; }
+    .title{ font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .about-q{ width:18px; height:18px; font-size:10px; margin-left:4px; }
+    .library-btn{ padding:7px 11px; font-size:10px; }
+    #howToUseLink{ padding:7px 10px; }
+    main{ padding:10px 8px 70px; gap:14px; }
+    .reader{ padding:16px 14px; border-radius:8px; }
+    .reader-heading{ font-size:21px; margin-bottom:4px; align-items:flex-start; }
+    #readerHeadingEn{ font-size:13px; display:block; }
+    .reader-sub{ font-size:10px; line-height:1.6; margin-bottom:10px; }
+    .pl-start{ font-size:12px; margin:6px 0 0; }
+    #plQueueBar{ margin-top:8px; }
+    .video-wrap{ border-radius:8px; }
+    .context-block{ margin:12px 0; }
+    #mobileSettingsFab{ width:30px; height:30px; font-size:14px; margin-left:4px; flex-shrink:0; }
+    /* header: never wider than the screen */
+    header, .header-inner{ max-width:100%; min-width:0; }
+    .header-inner{ grid-template-columns:auto minmax(0,1fr) auto; }
+    .header-inner > div:last-child{ gap:6px !important; }
+    .library-btn.glow{ animation:none; }
+    #howToUseLink, #myAccountLink{ font-size:0; padding:0; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; }
+    #howToUseLink::before{ content:'?'; font-size:14px; }
+    #myAccountLink::before{ content:'\1F464'; font-size:14px; }
+    .brand{ min-width:0; }
+    .title{ display:block; max-width:100%; }
+    /* title row */
+    .reader-heading{ flex-wrap:nowrap; gap:4px; }
+    .reader-heading > span:first-child{ flex:1 1 0; min-width:0; }
+    main{ align-items:stretch; }
+    .reader{ flex:0 0 auto; width:100%; box-sizing:border-box; }
+    #readerHeadingEn{ display:block; margin-top:2px; }
+    #plWrap{ margin-left:0 !important; }
+    #plBtn{ padding:5px 9px !important; }
+    /* player bar */
+    .plq-row{ padding:4px 6px 4px 10px; }
+    .plq-transport{ flex:1 1 100%; order:3; justify-content:space-between; padding:0 6px; }
+    .plq-icon{ width:34px; height:34px; }
+    .plq-play{ width:38px; height:38px; }
+    /* saved-words FAB */
+    #mobileVocabFab{ width:44px; height:44px; font-size:17px; bottom:14px; right:12px; opacity:.92; }
+  }
   @media (max-width: 400px){ .level-pct{ display:none; } }
   .remove{ background:none;border:none; color:var(--text-dim); font-size:14px; cursor:pointer; padding:4px; }
   .remove:hover{color:var(--hsk4);}
@@ -1229,8 +1317,7 @@
     <div class="brand">
       <div class="eyebrow">Annotated Reader</div>
       <div class="title" id="pageTitle">
-        Lost In Translation Radio
-        <a class='about-q' href='/about' id='aboutLink' title='About'>?</a>
+        <a href='/about' id='aboutLink' title='About' style='color:inherit; text-decoration:none;'>Lost In Translation Radio</a>
       </div>
     </div>
     <div style="justify-self:end; display:flex; gap:8px;">
@@ -1254,34 +1341,15 @@
       <button id="mobileSettingsFab" title="Settings">⚙️</button>
     </div>
     <div class="reader-sub" id="readerSub"></div>
-    <button id="plStartBtn" class="pl-start" type="button" style="display:none;">＋ Start a playlist</button>
-    <div id="plQueueBar" style="display:none;">
-      <div class="plq-head">
-        <div class="plq-info">
-          <div class="plq-label" id="plqLabel"></div>
-          <div class="plq-pos" id="plqPos"></div>
-        </div>
-        <button type="button" class="plq-icon" id="plqAuto" title="Autoplay: play a new song when the queue ends" aria-label="Autoplay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8c-2.2 0-4 1.8-4 4s1.8 4 4 4c3 0 7-8 10-8 2.2 0 4 1.8 4 4s-1.8 4-4 4c-3 0-7-8-10-8z"/></svg></button>
-        <button type="button" class="plq-icon" id="plqAddBtn" title="Add songs" aria-label="Add songs"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
-        <button type="button" class="plq-save" id="plqSave" style="display:none;">Save playlist</button>
-        <button type="button" class="plq-icon" id="plqToggle" title="Show queue" aria-label="Show queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 10l5 5 5-5z"/></svg></button>
-      </div>
-      <div class="plq-transport">
-        <button type="button" class="plq-icon" id="plqShuffle" title="Shuffle" aria-label="Shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
-        <button type="button" class="plq-icon" id="plqPrev" title="Previous" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
-        <button type="button" class="plq-play" id="plqPlay" title="Play / pause" aria-label="Play or pause"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M8 5v14l11-7z"/></svg></button>
-        <button type="button" class="plq-icon" id="plqNext" title="Next" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
-        <button type="button" class="plq-icon" id="plqLoop" title="Repeat this song" aria-label="Repeat"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
-      </div>
-      <div class="plq-note" id="plqNote" style="display:none;"></div>
-      <div id="plqBody" style="display:none;">
-        <div class="plq-list" id="plqList"></div>
-      </div>
-    </div>
     <div id="videoSentinel" style="height:1px;"></div>
     <div class="video-wrap" id="videoOuter">
       <div id="videoWrap" style="position:absolute; inset:0;"></div>
       <div class="video-mini-handle" id="videoMiniHandle" title="Drag to move">⠿⠿</div>
+      <div class="video-mini-controls" id="videoMiniControls">
+        <button type="button" id="vmPrev" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+        <button type="button" id="vmPlay" class="vm-play" title="Play / pause" aria-label="Play or pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <button type="button" id="vmNext" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+      </div>
       <button class="video-mini-close" id="videoMiniClose" title="Close mini player">✕</button>
       <div class="video-mini-resize" id="videoMiniResize" title="Drag to resize"></div>
       <div class="video-mini-resize video-mini-resize-tl" id="videoMiniResizeTL" title="Drag to resize"></div>
@@ -1289,6 +1357,32 @@
       <div class="video-mini-resize video-mini-resize-bl" id="videoMiniResizeBL" title="Drag to resize"></div>
     </div>
     <div class="video-mini-spacer" id="videoMiniSpacer"></div>
+    <button id="plStartBtn" class="pl-start" type="button" style="display:none;">＋ Start a playlist</button>
+    <div id="plQueueBar" style="display:none;">
+      <div class="plq-row">
+        <div class="plq-info">
+          <div class="plq-label" id="plqLabel"></div>
+          <div class="plq-pos" id="plqPos"></div>
+        </div>
+        <div class="plq-transport">
+          <button type="button" class="plq-icon" id="plqShuffle" title="Shuffle" aria-label="Shuffle"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+          <button type="button" class="plq-icon" id="plqPrev" title="Previous" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+          <button type="button" class="plq-play" id="plqPlay" title="Play / pause" aria-label="Play or pause"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M8 5v14l11-7z"/></svg></button>
+          <button type="button" class="plq-icon" id="plqNext" title="Next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+          <button type="button" class="plq-icon" id="plqLoop" title="Repeat this song" aria-label="Repeat"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+        </div>
+        <div class="plq-tools">
+          <button type="button" class="plq-icon" id="plqAuto" title="Autoplay: play a new song when the queue ends" aria-label="Autoplay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8c-2.2 0-4 1.8-4 4s1.8 4 4 4c3 0 7-8 10-8 2.2 0 4 1.8 4 4s-1.8 4-4 4c-3 0-7-8-10-8z"/></svg></button>
+          <button type="button" class="plq-icon" id="plqAddBtn" title="Add songs" aria-label="Add songs"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+          <button type="button" class="plq-save" id="plqSave" style="display:none;">Save playlist</button>
+          <button type="button" class="plq-icon" id="plqToggle" title="Show queue" aria-label="Show queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ><path d="M7 10l5 5 5-5z"/></svg></button>
+        </div>
+      </div>
+      <div class="plq-note" id="plqNote" style="display:none;"></div>
+      <div id="plqBody" style="display:none;">
+        <div class="plq-list" id="plqList"></div>
+      </div>
+    </div>
     <details class="context-block" id="contextBlock">
       <summary>About this song</summary>
       <div class="context-body" id="contextBody"></div>
@@ -1884,7 +1978,7 @@ function render(){
       const glossFirst = tok.short || (Array.isArray(tok.g) ? (tok.g[0] || '') : (tok.g || ''));
       const cons = constructionForKey[key];
       const hanziStyle = `color:var(${HSK_VAR[tok.hsk]});` +
-        (cons ? `box-shadow:0 2px 0 0 var(${cons.colorVar});` : '');
+        (cons ? `background:color-mix(in srgb, var(${cons.colorVar}) 24%, transparent); border-radius:4px; box-shadow:0 0 0 2px color-mix(in srgb, var(${cons.colorVar}) 24%, transparent);` : '');
       w.innerHTML = `
         <span class="pinyin">${tok.p}</span>
         <span class="hanzi" style="${hanziStyle}">${tok.h}</span>
@@ -4307,7 +4401,7 @@ function renderQueueBar(){
   const active = barActive();
   startBtn.style.display = active ? 'none' : 'inline-block';
   bar.style.display = active ? 'block' : 'none';
-  if(!active) return;
+  if(!active){ syncMiniControls(); return; }
   const inPl = currentInPlaylist();
   const isDraft = !hasPl;
   document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'New playlist · not saved';
@@ -4350,11 +4444,24 @@ function renderQueueBar(){
   listEl.innerHTML = html;
   listEl.style.display = html ? '' : 'none';
 }
+function syncMiniControls(){
+  const active = barActive();
+  const p = document.getElementById('vmPrev'), n = document.getElementById('vmNext');
+  if(!p || !n) return;
+  p.style.display = n.style.display = active ? '' : 'none';
+  p.disabled = shuffleOn ? !shuffleHistory.length : !(currentInPlaylist() && plIndex > 0);
+  n.disabled = !peekNext() && !autoplayOn;
+  const vp = document.getElementById('vmPlay');
+  vp.innerHTML = plIsPlaying
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+}
 function renderPlayIcon(){
+  syncMiniControls();
   const b = document.getElementById('plqPlay'); if(!b) return;
   b.innerHTML = plIsPlaying
-    ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
-    : '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
   b.title = plIsPlaying ? 'Pause' : 'Play';
 }
 
@@ -4448,10 +4555,14 @@ document.getElementById('plqShuffle').addEventListener('click', () => {
   renderQueueBar();
 });
 document.getElementById('plStartBtn').addEventListener('click', () => { draftActive = true; queueOpen = true; renderQueueBar(); });
-document.getElementById('plqPlay').addEventListener('click', () => {
+function togglePlay(){
   if(!ytPlayer || typeof ytPlayer.getPlayerState !== 'function'){ loadYouTubePlayer(true); return; }
   if(ytPlayer.getPlayerState() === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
-});
+}
+document.getElementById('plqPlay').addEventListener('click', togglePlay);
+document.getElementById('vmPlay').addEventListener('click', togglePlay);
+document.getElementById('vmPrev').addEventListener('click', playPrev);
+document.getElementById('vmNext').addEventListener('click', playNext);
 document.getElementById('plqSave').addEventListener('click', async () => {
   if(!currentUser){ openAuthModal(); return; }
   const ids = [SONG_ID, ...userQueue.map(s => s.id)];
