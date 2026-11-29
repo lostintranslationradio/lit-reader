@@ -85,6 +85,13 @@ input[type=text]:focus{border-color:var(--accent);}
 .rate .r-vague:hover{border-color:var(--hsk5);color:var(--hsk5);}
 .rate .r-ok:hover{border-color:var(--hsk1);color:var(--hsk1);}
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--accent);color:var(--accent);padding:10px 16px;border-radius:8px;font-size:12px;z-index:50;display:none;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:24px;max-width:400px;width:100%;}
+.modal h3{margin:0 0 16px;font-size:18px;font-weight:600;}
+.modal input[type=text]{width:100%;padding:14px 12px;border-radius:10px;font-size:14px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;}
+.modal-actions .pill{padding:9px 18px;font-size:12px;}
+.modal-actions .pill:disabled{opacity:.4;cursor:default;}
 .gate{text-align:center;padding:60px 20px;}
 .gate p{color:var(--text-dim);font-size:14px;margin-bottom:16px;}
 @media(max-width:560px){ .rate{flex-direction:column;} .fc-front{font-size:36px;} }
@@ -121,10 +128,7 @@ input[type=text]:focus{border-color:var(--accent);}
   <section class="panel active" id="panel-playlists">
     <div class="sec-head">
       <h2>Your playlists</h2>
-      <form id="newPlForm" style="display:flex;gap:6px;">
-        <input type="text" id="newPlName" placeholder="New playlist name" maxlength="60">
-        <button class="pill primary" type="submit">Create</button>
-      </form>
+      <button class="pill primary" id="newPlBtn" type="button">＋ New playlist</button>
     </div>
     <div id="playlists"></div>
   </section>
@@ -145,6 +149,16 @@ input[type=text]:focus{border-color:var(--accent);}
   </section>
 </main>
 <div class="toast" id="toast"></div>
+<div class="modal-overlay" id="plModal" style="display:none;">
+  <form class="modal" id="plModalForm">
+    <h3>New playlist</h3>
+    <input type="text" id="plModalTitle" placeholder="Choose a title" maxlength="60" autocomplete="off">
+    <div class="modal-actions">
+      <button type="button" class="pill" id="plModalCancel">Cancel</button>
+      <button type="submit" class="pill primary" id="plModalCreate" disabled>Create</button>
+    </div>
+  </form>
+</div>
 
 <script>
 let currentUser = null;
@@ -288,15 +302,26 @@ function renderPlaylists(){
   }).join('');
 }
 
-$('newPlForm').addEventListener('submit', async (e) => {
+function openPlModal(){
+  $('plModalTitle').value = ''; $('plModalCreate').disabled = true;
+  $('plModal').style.display = 'flex'; $('plModalTitle').focus();
+}
+function closePlModal(){ $('plModal').style.display = 'none'; }
+$('newPlBtn').addEventListener('click', openPlModal);
+$('plModalCancel').addEventListener('click', closePlModal);
+$('plModal').addEventListener('click', e => { if(e.target === $('plModal')) closePlModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closePlModal(); });
+$('plModalTitle').addEventListener('input', () => { $('plModalCreate').disabled = !$('plModalTitle').value.trim(); });
+$('plModalForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const name = $('newPlName').value.trim();
+  const name = $('plModalTitle').value.trim();
   if(!name) return;
+  $('plModalCreate').disabled = true;
   const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
-  if(error){ toast('Could not create playlist — has the SQL migration been run?'); console.error(error); return; }
+  if(error){ toast('Could not create playlist — has the SQL migration been run?'); console.error(error); $('plModalCreate').disabled = false; return; }
   playlists.push({ id:data.id, name:data.name, songs:[] });
   openPl.add(data.id);
-  $('newPlName').value = '';
+  closePlModal();
   renderPlaylists();
 });
 

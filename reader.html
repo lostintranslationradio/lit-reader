@@ -3941,11 +3941,7 @@ function renderPlaylistPop(msg){
       <label style="display:flex; gap:8px; align-items:center; padding:5px 2px; cursor:pointer;">
         <input type="checkbox" data-pl="${p.id}" ${p.has ? 'checked' : ''}> <span>${esc(p.name)}</span>
       </label>`).join('') : '<div style="color:var(--text-dim); margin-bottom:6px;">No playlists yet.</div>') + `
-      <div style="display:flex; gap:6px; margin-top:8px;">
-        <input type="text" id="plNewName" placeholder="New playlist" maxlength="60"
-          style="flex:1; min-width:0; background:var(--surface-raised); border:1px solid var(--rule); border-radius:4px; padding:6px 8px; color:var(--text); font-size:12px; outline:none;">
-        <button id="plNewBtn" class="library-btn" style="cursor:pointer;">Add</button>
-      </div>
+      <button id="plNewBtn" class="library-btn" style="cursor:pointer; width:100%; margin-top:8px; text-align:left;">\uff0b New playlist</button>
       ${msg ? `<div style="color:var(--accent); font-size:11px; margin-top:6px;">${esc(msg)}</div>` : ''}
       <a href="/account" style="display:block; margin-top:8px; font-size:11px; color:var(--text-dim);">Manage playlists \u2192</a>`;
   pop.querySelectorAll('input[data-pl]').forEach(cb => cb.addEventListener('change', async () => {
@@ -3959,15 +3955,52 @@ function renderPlaylistPop(msg){
     }
     p.has = cb.checked;
   }));
-  document.getElementById('plNewBtn').addEventListener('click', async () => {
-    const input = document.getElementById('plNewName');
-    const name = input.value.trim(); if(!name) return;
-    const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
-    if(error) return;
-    await sb.from('playlist_songs').insert({ playlist_id: data.id, song_id: SONG_ID, position: 0 });
-    plData.push({ id: data.id, name: data.name, has: true });
-    renderPlaylistPop('Added to \u201c' + name + '\u201d');
+  document.getElementById('plNewBtn').addEventListener('click', () => {
+    document.getElementById('plPop').style.display = 'none';
+    openNewPlaylistModal();
   });
+}
+function openNewPlaylistModal(){
+  let ov = document.getElementById('plModalOverlay');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'plModalOverlay';
+    ov.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:20px;';
+    ov.innerHTML = `
+      <form id="plModalForm" style="background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:24px; max-width:400px; width:100%; font-family:'Inter',sans-serif;">
+        <h3 style="margin:0 0 16px; font-size:18px; font-weight:600; color:var(--text);">New playlist</h3>
+        <input type="text" id="plModalTitle" placeholder="Choose a title" maxlength="60" autocomplete="off"
+          style="width:100%; box-sizing:border-box; padding:14px 12px; border-radius:10px; background:var(--surface-raised); border:1px solid var(--rule); color:var(--text); font-size:14px; outline:none;">
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
+          <button type="button" id="plModalCancel" class="library-btn" style="cursor:pointer; padding:9px 18px;">Cancel</button>
+          <button type="submit" id="plModalCreate" class="library-btn" style="cursor:pointer; padding:9px 18px; border-color:var(--accent); color:var(--accent);" disabled>Create</button>
+        </div>
+      </form>`;
+    document.body.appendChild(ov);
+    const close = () => { ov.style.display = 'none'; };
+    ov.addEventListener('click', e => { if(e.target === ov) close(); });
+    document.addEventListener('keydown', e => { if(e.key === 'Escape') close(); });
+    ov.querySelector('#plModalCancel').addEventListener('click', close);
+    const input = ov.querySelector('#plModalTitle'), create = ov.querySelector('#plModalCreate');
+    input.addEventListener('input', () => { create.disabled = !input.value.trim(); create.style.opacity = create.disabled ? '.4' : '1'; });
+    ov.querySelector('#plModalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = input.value.trim(); if(!name) return;
+      create.disabled = true;
+      const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
+      if(error){ create.disabled = false; return; }
+      await sb.from('playlist_songs').insert({ playlist_id: data.id, song_id: SONG_ID, position: 0 });
+      close();
+      // Confirm quietly through the existing mastered-toast element's style
+      const t = document.getElementById('masteredToast');
+      if(t){ t.textContent = '\u2713 Saved to \u201c' + name + '\u201d'; t.style.display = 'block'; clearTimeout(t._pl); t._pl = setTimeout(() => { t.style.display = 'none'; }, 2600); }
+    });
+  }
+  const input = ov.querySelector('#plModalTitle');
+  input.value = '';
+  const create = ov.querySelector('#plModalCreate'); create.disabled = true; create.style.opacity = '.4';
+  ov.style.display = 'flex';
+  input.focus();
 }
 document.getElementById('plBtn').addEventListener('click', async (e) => {
   e.stopPropagation();
