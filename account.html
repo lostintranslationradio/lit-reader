@@ -32,10 +32,16 @@ header{border-bottom:1px solid var(--rule);padding:20px 28px;}
 .pill.danger:hover{border-color:var(--hsk4);color:var(--hsk4);}
 main{max-width:900px;margin:0 auto;padding:20px 18px 80px;}
 .hello{font-size:13px;color:var(--text-dim);margin:0 0 16px;}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--rule);padding-bottom:12px;}
-.tab{font-family:'JetBrains Mono',monospace;font-size:11px;padding:7px 14px;border-radius:20px;border:1px solid var(--rule);background:none;color:var(--text-dim);cursor:pointer;}
-.tab.active{border-color:var(--accent);color:var(--accent);background:rgba(184,134,58,.12);}
-.tab .n{opacity:.7;margin-left:4px;}
+/* tab bar: underlined tabs with count badges */
+.tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid var(--rule);}
+.tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 16px;margin-bottom:-1px;
+  background:none;border:none;border-bottom:2px solid transparent;color:var(--text-dim);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:500;white-space:nowrap;transition:color .15s,border-color .15s;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);}
+.tab .n{font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1;padding:3px 6px;border-radius:9px;background:var(--surface-raised);color:var(--text-dim);}
+.tab .n:empty{display:none;}
+.tab.active .n{background:rgba(184,134,58,.15);color:var(--accent);}
 .panel{display:none;} .panel.active{display:block;}
 .empty{color:var(--text-dim);font-size:13px;padding:24px 0;text-align:center;line-height:1.6;}
 .row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;margin-bottom:8px;}
@@ -104,8 +110,9 @@ input[type=text]:focus{border-color:var(--accent);}
   .back-pill::before{content:'\2190';font-size:14px;}
   #signOutBtn{padding:7px 11px;font-size:10px;}
   main{padding:16px 14px 80px;}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;}
-  .tab{text-align:center;}
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;}
+  .tab{flex-direction:column;gap:4px;padding:10px 2px 9px;font-size:12px;}
+  .tab .long{display:none;}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -132,7 +139,7 @@ input[type=text]:focus{border-color:var(--accent);}
   <p class="hello" id="hello"></p>
   <div class="tabs" id="tabs">
     <button class="tab active" data-tab="playlists">Playlists<span class="n" id="nPlaylists"></span></button>
-    <button class="tab" data-tab="saved">Saved words<span class="n" id="nSaved"></span></button>
+    <button class="tab" data-tab="saved"><span>Saved<span class="long"> words</span></span><span class="n" id="nSaved"></span></button>
     <button class="tab" data-tab="mastered">Mastered<span class="n" id="nMastered"></span></button>
     <button class="tab" data-tab="practice">Practice<span class="n" id="nDue"></span></button>
   </div>
@@ -285,6 +292,7 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + t.dataset.tab));
   if(t.dataset.tab === 'practice' && $('practiceSession').style.display === 'none') renderPracticeHome();
+  history.replaceState(null, '', t.dataset.tab === 'playlists' ? location.pathname : '#' + t.dataset.tab);
 }));
 function switchTab(name){ document.querySelector(`.tab[data-tab="${name}"]`).click(); }
 if(location.hash === '#practice' || location.hash === '#saved' || location.hash === '#mastered'){
