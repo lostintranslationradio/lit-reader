@@ -359,6 +359,29 @@
     background:rgba(0,0,0,.35);
     color:rgba(255,255,255,.85);
   }
+  .pl-add-btn{
+    font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1;
+    border:1px solid var(--rule); background:var(--surface); color:var(--text-dim);
+    border-radius:50%; width:26px; height:26px; cursor:pointer; flex-shrink:0; padding:0;
+  }
+  .pl-add-btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .card .pl-add-btn{ position:absolute; bottom:8px; right:8px; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+  .add-all-btn{
+    font-family:'JetBrains Mono',monospace; font-size:11px; margin-left:12px;
+    border:1px solid var(--accent); color:var(--accent); background:none; border-radius:20px;
+    padding:5px 12px; cursor:pointer;
+  }
+  .add-all-btn:hover{ background:rgba(184,134,58,.12); }
+  .apl-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:150; padding:20px; }
+  .apl-modal{ background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:22px; max-width:400px; width:100%; max-height:80vh; overflow:auto; }
+  .apl-modal h3{ margin:0 0 4px; font-size:17px; font-weight:600; }
+  .apl-sub{ font-size:12px; color:var(--text-dim); margin-bottom:14px; }
+  .apl-item{ display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:none; border:1px solid var(--rule); border-radius:8px; padding:11px 12px; margin-bottom:8px; color:var(--text); font-size:13px; cursor:pointer; font-family:inherit; }
+  .apl-item:hover{ border-color:var(--accent); }
+  .apl-item .meta{ font-size:11px; color:var(--text-dim); }
+  .apl-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+  .apl-modal input[type=text]{ width:100%; padding:14px 12px; border-radius:10px; font-size:14px; background:var(--surface-raised); border:1px solid var(--rule); color:var(--text); outline:none; }
+  .apl-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--surface); border:1px solid var(--accent); color:var(--accent); padding:10px 16px; border-radius:8px; font-size:12px; z-index:200; display:none; }
   .edit-btn{
     position:absolute;
     bottom:8px; left:8px;
@@ -758,6 +781,7 @@ function renderGrid(list){
         ${creatorMode ? `<span class="status-pill">${songStatusLabel(song)}</span>` : ''}
         ${creatorMode ? `<button class="edit-btn" title="Edit this song" onclick="event.preventDefault(); event.stopPropagation(); location.href='creator/add-song.html?edit=${song.id}';">✎ Edit</button>` : ''}
         ${song.coverUrl ? '' : `<div class="zh" style="color:${coverColor(song.id)}">${song.zh.slice(0,2)}</div>`}
+        ${plAddBtn(song)}
       </div>
       <div class="card-body">
         <div class="zh-title">${song.zh}</div>
@@ -805,6 +829,7 @@ function renderList(list){
       </div>
       <div class="row-tags">${song.tags.map(t=>`<span class="tag" data-filter="${t}">${t}</span>`).join('')}</div>
       <div class="row-hsk">${hskBarHTML(song.hsk)}</div>
+      ${plAddBtn(song)}
       ${creatorMode ? `<span class="row-status">${songStatusLabel(song)}</span>` : ''}
       ${creatorMode ? `<button class="edit-btn-inline" title="Edit this song" onclick="event.preventDefault(); event.stopPropagation(); location.href='creator/add-song.html?edit=${song.id}';">✎ Edit</button>` : ''}
     </a>
@@ -815,8 +840,16 @@ function renderList(list){
 function render(){
   const filtered = sortSongs(manifest.filter(matches));
 
-  document.getElementById('countLine').textContent =
-    `${filtered.length} song${filtered.length===1?'':'s'}`;
+  lastFilteredIds = filtered.filter(x => x.status === 'published').map(x => x.id);
+  const countLine = document.getElementById('countLine');
+  countLine.textContent = `${filtered.length} song${filtered.length===1?'':'s'}`;
+  if(currentUser && lastFilteredIds.length > 1 && state.q.trim()){
+    const b = document.createElement('button');
+    b.className = 'add-all-btn'; b.type = 'button';
+    b.textContent = `＋ Add these ${lastFilteredIds.length} to a playlist`;
+    b.addEventListener('click', () => openAddToPlaylist(lastFilteredIds, `“${state.q.trim()}” results`));
+    countLine.appendChild(b);
+  }
   document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
 
   document.getElementById('grid').style.display = state.view === 'grid' ? 'grid' : 'none';
@@ -866,6 +899,83 @@ document.querySelectorAll('#viewToggle button').forEach(btn=>{
   });
 });
 injectAuthModal();
+
+
+// ===== Add songs to a playlist (single song, or everything the current search matches) =====
+let lastFilteredIds = [];
+function plAddBtn(song){
+  if(!currentUser || song.status !== 'published') return '';
+  return `<button class="pl-add-btn" type="button" title="Add to playlist" onclick="event.preventDefault(); event.stopPropagation(); openAddToPlaylist(['${song.id}']);">＋</button>`;
+}
+function aplToast(msg){
+  let t = document.getElementById('aplToast');
+  if(!t){ t = document.createElement('div'); t.id = 'aplToast'; t.className = 'apl-toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(aplToast._t); aplToast._t = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+async function addSongsToPlaylist(playlistId, playlistName, ids){
+  const { data: existing } = await sb.from('playlist_songs').select('song_id,position').eq('playlist_id', playlistId);
+  const have = new Set((existing || []).map(r => r.song_id));
+  let pos = (existing || []).reduce((m, r) => Math.max(m, r.position || 0), -1) + 1;
+  const fresh = ids.filter(id => !have.has(id));
+  if(fresh.length){
+    const { error } = await sb.from('playlist_songs').insert(fresh.map(song_id => ({ playlist_id: playlistId, song_id, position: pos++ })));
+    if(error){ aplToast('Could not add songs — has the playlist SQL migration been run?'); console.error(error); return; }
+  }
+  const skipped = ids.length - fresh.length;
+  aplToast(`Added ${fresh.length} song${fresh.length===1?'':'s'} to \u201c${playlistName}\u201d` + (skipped ? ` (${skipped} already there)` : ''));
+}
+async function openAddToPlaylist(ids, label){
+  if(!currentUser){ openAuthModal(); return; }
+  if(label === undefined && ids.length === 1){ const m = manifest.find(x => x.id === ids[0]); label = m ? m.zh + (m.en ? ' \u2014 ' + m.en : '') : ''; }
+  const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const ov = document.createElement('div');
+  ov.className = 'apl-overlay';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  const heading = ids.length === 1 ? 'Save to playlist' : `Add ${ids.length} songs to playlist`;
+
+  async function showList(){
+    ov.innerHTML = `<div class="apl-modal"><h3>${heading}</h3><div class="apl-sub">${esc(label)}</div><div class="apl-sub">Loading\u2026</div></div>`;
+    const [pl, ps] = await Promise.all([
+      sb.from('playlists').select('id,name').order('created_at'),
+      sb.from('playlist_songs').select('playlist_id')
+    ]);
+    const counts = {}; (ps.data || []).forEach(r => counts[r.playlist_id] = (counts[r.playlist_id] || 0) + 1);
+    const lists = pl.data || [];
+    ov.innerHTML = `<div class="apl-modal"><h3>${heading}</h3><div class="apl-sub">${esc(label)}</div>
+      ${lists.map(p => `<button class="apl-item" data-id="${p.id}" data-name="${esc(p.name)}"><span>${esc(p.name)}</span><span class="meta">${counts[p.id] || 0} songs</span></button>`).join('')}
+      <button class="apl-item" id="aplNew"><span>\uff0b New playlist</span></button>
+      <div class="apl-actions"><button class="creator-link" id="aplCancel" type="button">Cancel</button></div></div>`;
+    ov.querySelectorAll('.apl-item[data-id]').forEach(b => b.addEventListener('click', async () => {
+      await addSongsToPlaylist(b.dataset.id, b.dataset.name, ids); close();
+    }));
+    document.getElementById('aplCancel').addEventListener('click', close);
+    document.getElementById('aplNew').addEventListener('click', showNew);
+  }
+  function showNew(){
+    ov.innerHTML = `<form class="apl-modal" id="aplForm"><h3>New playlist</h3>
+      <input type="text" id="aplName" placeholder="Choose a title" maxlength="60" autocomplete="off" style="margin-top:12px;">
+      <div class="apl-actions"><button class="creator-link" id="aplBack" type="button">Cancel</button>
+      <button class="creator-link" id="aplCreate" type="submit" disabled style="border-color:var(--accent); color:var(--accent); opacity:.4;">Create</button></div></form>`;
+    const input = document.getElementById('aplName'), create = document.getElementById('aplCreate');
+    input.focus();
+    input.addEventListener('input', () => { create.disabled = !input.value.trim(); create.style.opacity = create.disabled ? '.4' : '1'; });
+    document.getElementById('aplBack').addEventListener('click', showList);
+    document.getElementById('aplForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = input.value.trim(); if(!name) return;
+      create.disabled = true;
+      const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, name }).select().single();
+      if(error){ aplToast('Could not create playlist — has the SQL migration been run?'); create.disabled = false; return; }
+      await addSongsToPlaylist(data.id, data.name, ids); close();
+    });
+  }
+  showList();
+}
 
 function refreshCreatorUI(){
   const creatorLink = document.getElementById('creatorLink');
