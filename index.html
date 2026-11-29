@@ -648,6 +648,7 @@
     </div>
   </div>
   <div class="right-controls">
+    <button class="creator-link" id="playlistsBtn" title="Play one of your playlists" style="display:none;">▶ Playlists</button>
     <button class="creator-link" id="randomSongBtn" title="Jump to a random song">🎲 Random</button>
     <div class="view-toggle" id="viewToggle">
       <button data-view="grid" class="active">Tiles</button>
@@ -876,6 +877,7 @@ function render(){
   document.getElementById('draftChip').style.display = creatorMode ? 'inline-block' : 'none';
   document.getElementById('statusChips').style.display = creatorMode ? 'flex' : 'none';
   document.getElementById('myAccountLink').style.display = currentUser ? 'inline-block' : 'none';
+  document.getElementById('playlistsBtn').style.display = currentUser ? '' : 'none';
   document.getElementById('addSongLink').style.display = creatorMode ? 'flex' : 'none';
 }
 
@@ -1212,6 +1214,30 @@ async function renderSongOfDay(){
   }
 }
 
+// ---- Play a saved playlist straight from the library ----
+document.getElementById('playlistsBtn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const old = document.getElementById('plPlayPop');
+  if(old){ old.remove(); return; }
+  const btn = e.currentTarget, rc = btn.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.id = 'plPlayPop';
+  pop.style.cssText = `position:fixed; z-index:150; top:${rc.bottom + 6}px; left:${Math.max(8, Math.min(rc.left, window.innerWidth - 268))}px; width:260px; max-height:60vh; overflow:auto; background:var(--surface); border:1px solid var(--rule); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.2); font-family:'Inter',sans-serif; font-size:13px; padding:6px;`;
+  pop.innerHTML = '<div style="padding:10px; color:var(--text-dim);">Loading…</div>';
+  document.body.appendChild(pop);
+  const [pl, ps] = await Promise.all([
+    sb.from('playlists').select('id,name').order('created_at'),
+    sb.from('playlist_songs').select('playlist_id,song_id,position').order('position')
+  ]);
+  const live = new Map(manifest.filter(isEffectivelyPublished).map(s => [s.id, s]));
+  const firstOf = {}, countOf = {};
+  (ps.data || []).forEach(r => { if(!live.has(r.song_id)) return; countOf[r.playlist_id] = (countOf[r.playlist_id] || 0) + 1; if(!firstOf[r.playlist_id]) firstOf[r.playlist_id] = r.song_id; });
+  const rows = (pl.data || []).filter(p => firstOf[p.id]);
+  const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  pop.innerHTML = rows.length ? rows.map(p => `<a href="song/${encodeURIComponent(firstOf[p.id])}.html?playlist=${encodeURIComponent(p.id)}&autoplay=1" style="display:flex; justify-content:space-between; gap:10px; padding:10px; border-radius:6px; color:var(--text); text-decoration:none;" onmouseover="this.style.background='var(--surface-raised)'" onmouseout="this.style.background=''"><span>${esc(p.name)}</span><span style="color:var(--text-dim);">${countOf[p.id]}</span></a>`).join('')
+    : '<div style="padding:10px; color:var(--text-dim);">No playlists with songs yet. Tap ＋ on a song to start one.</div>';
+});
+document.addEventListener('click', (e) => { const p = document.getElementById('plPlayPop'); if(p && !p.contains(e.target)) p.remove(); });
 document.getElementById('randomSongBtn').addEventListener('click', () => {
   const pool = eligibleForFeature();
   if(pool.length === 0) return;

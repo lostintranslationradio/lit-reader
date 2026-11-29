@@ -474,11 +474,13 @@
   .plq-res .add{ color:var(--accent); font-size:14px; }
   /* compact single-row player bar */
   .plq-row{ display:flex; align-items:center; gap:6px; padding:5px 8px 5px 14px; }
+  #plQueueBar > .plq-row{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  #plqList .plq-row{ padding:0 4px 0 0; gap:0; }
   .plq-info{ flex:1; min-width:0; }
   .plq-label{ font-size:9px; }
   .plq-pos{ font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .plq-transport{ display:flex; align-items:center; gap:0; padding:0; }
-  .plq-tools{ display:flex; align-items:center; gap:0; }
+  .plq-tools{ display:flex; align-items:center; gap:0; justify-self:end; }
   .plq-icon{ width:30px; height:30px; }
   .plq-icon svg{ width:17px; height:17px; }
   .plq-play{ width:34px; height:34px; margin:0 2px; }
@@ -494,10 +496,9 @@
   .plq-play:hover{ opacity:.9; }
   .plq-item{ padding:6px 12px; font-size:12px; }
   @media (max-width:600px){
-    .plq-row{ flex-wrap:wrap; padding:6px 8px 6px 12px; row-gap:2px; }
-    .plq-info{ flex:1 1 60%; }
+    #plQueueBar > .plq-row{ grid-template-columns:minmax(0,1fr) auto; padding:6px 8px 6px 12px; row-gap:2px; }
     .plq-tools{ order:2; }
-    .plq-transport{ order:3; flex:1 1 100%; justify-content:center; }
+    .plq-transport{ order:3; grid-column:1 / -1; justify-content:center; gap:6px; }
   }
   #readerEditLink{
     position:fixed; top:16px; right:16px; z-index:70;
@@ -1289,7 +1290,7 @@
     #plBtn{ padding:5px 9px !important; }
     /* player bar */
     .plq-row{ padding:4px 6px 4px 10px; }
-    .plq-transport{ flex:1 1 100%; order:3; justify-content:space-between; padding:0 6px; }
+    .plq-transport{ order:3; justify-content:center; gap:10px; padding:0 6px; }
     .plq-icon{ width:34px; height:34px; }
     .plq-play{ width:38px; height:38px; }
     /* saved-words FAB */
@@ -4267,6 +4268,11 @@ let shufflePlayed = new Set();   // songs already heard in this shuffle round
 let shuffleHistory = [];         // for Previous while shuffling
 let draftActive = false;   // user pressed "Start a playlist" (not saved yet)
 let plIsPlaying = false;
+function ensureDraftHasCurrent(){
+  if(!plQueue && SONG && SONG_ID && !userQueue.some(s => s.id === SONG_ID)){
+    userQueue.unshift({ id: SONG_ID, zh: SONG.zh, en: SONG.en || '' });
+  }
+}
 function barActive(){ return !!(plQueue || userQueue.length || draftActive); }
 let loopOn = false; // repeat the current song; resets when you move to another song
 let autoplayOn = localStorage.getItem('litAutoplay') !== '0'; // on unless turned off
@@ -4300,7 +4306,16 @@ function queueSongUrl(id){
 }
 function currentInPlaylist(){ return !!(plQueue && plQueue[plIndex] && plQueue[plIndex].id === SONG_ID); }
 function peekNext(){
-  if(userQueue.length){
+  if(!plQueue && userQueue.length){            // draft playlist: ordered list, nothing is removed when played
+    if(shuffleOn){
+      const pool = userQueue.filter(s => s.id !== SONG_ID && !shufflePlayed.has(s.id));
+      return pool.length ? { id: pool[Math.floor(Math.random() * pool.length)].id, fromQueue: false } : null;
+    }
+    const idx = userQueue.findIndex(s => s.id === SONG_ID);
+    const nx = userQueue[idx + 1];
+    return nx ? { id: nx.id, fromQueue: false } : null;
+  }
+  if(plQueue && userQueue.length){
     const qi = shuffleOn ? Math.floor(Math.random() * userQueue.length) : 0;
     return { id: userQueue[qi].id, fromQueue: true, qi };
   }
@@ -4324,6 +4339,7 @@ async function playNext(){
   if(autoplayOn && barActive()){
     const s = await pickAutoplaySong();
     if(s){
+      if(!plQueue && userQueue.length){ ensureDraftHasCurrent(); userQueue.push({ id: s.id, zh: s.zh, en: s.en || '' }); saveUserQueue(); }
       showQueueNote('Autoplay: ' + s.zh + (s.en ? ' — ' + s.en : ''));
       switchToSong(s.id, { autoplay: true });
       return true;
@@ -4418,7 +4434,7 @@ function renderQueueBar(){
   document.getElementById('plqLabel').textContent = hasPl ? 'Playlist · ' + plName : 'New playlist · not saved';
   const parts = [];
   if(hasPl) parts.push(inPl ? `Song ${plIndex + 1} of ${plQueue.length}` : `${plQueue.length} songs`);
-  else parts.push(`${1 + userQueue.length} song${userQueue.length ? 's' : ''}`);
+  else { const tot = userQueue.length + (userQueue.some(s => s.id === SONG_ID) ? 0 : 1); parts.push(`${tot} song${tot === 1 ? '' : 's'}`); }
   if(hasPl && hasQ) parts.push(`${userQueue.length} up next`);
   if(loopOn) parts.push('repeating');
   document.getElementById('plqPos').textContent = parts.join(' · ');
@@ -4437,10 +4453,13 @@ function renderQueueBar(){
 
   let html = '';
   if(isDraft){
-    html += `<a class="plq-item current" href="${songHref(SONG_ID)}" data-cur="1"><span class="n">\u25b6</span><span><span class="zh">${qEsc(SONG ? SONG.zh : '')}</span> <span class="en">${qEsc(SONG ? (SONG.en || '') : '')}</span></span></a>`;
-    html += userQueue.map((s, i) => `<div class="plq-row">
-      <a class="plq-item" href="${songHref(s.id)}" data-q="${i}"><span class="n">${i + 2}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
-      <button class="rm" type="button" data-rm="${i}" title="Remove">✕</button></div>`).join('');
+    const inDraft = userQueue.some(s => s.id === SONG_ID);
+    if(!inDraft){
+      html += `<a class="plq-item current" href="${songHref(SONG_ID)}" data-cur="1"><span class="n">\u25b6</span><span><span class="zh">${qEsc(SONG ? SONG.zh : '')}</span> <span class="en">${qEsc(SONG ? (SONG.en || '') : '')}</span></span></a>`;
+    }
+    html += userQueue.map((s, i) => { const cur = s.id === SONG_ID; return `<div class="plq-row">
+      <a class="plq-item ${cur ? 'current' : ''}" href="${songHref(s.id)}" data-q="${i}"><span class="n">${cur ? '\u25b6' : i + (inDraft ? 1 : 2)}</span><span><span class="zh">${qEsc(s.zh)}</span> <span class="en">${qEsc(s.en)}</span></span></a>
+      <button class="rm" type="button" data-rm="${i}" title="Remove">✕</button></div>`; }).join('');
   } else {
     if(hasQ){
       html += `<div class="plq-sec"><span>Up next</span><button type="button" data-clear="1">Clear</button></div>`;
@@ -4528,7 +4547,7 @@ function openAddSongModal(){
     const id = row.dataset.id;
     const at = userQueue.findIndex(s => s.id === id);
     if(at >= 0) userQueue.splice(at, 1);                       // tap again to undo
-    else { const s = (await getAllSongsForQueue()).find(x => x.id === id); if(!s) return; userQueue.push({ id: s.id, zh: s.zh, en: s.en || '' }); }
+    else { const s = (await getAllSongsForQueue()).find(x => x.id === id); if(!s) return; ensureDraftHasCurrent(); userQueue.push({ id: s.id, zh: s.zh, en: s.en || '' }); }
     saveUserQueue(); draw();
   });
   draw(); input.focus();
@@ -4549,8 +4568,10 @@ document.getElementById('plqList').addEventListener('click', (e) => {
   if(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let "open in new tab" work
   e.preventDefault();
   if(link.dataset.q !== undefined){
-    const item = userQueue.splice(+link.dataset.q, 1)[0]; saveUserQueue();
-    switchToSong(item.id, { autoplay: true });
+    let item;
+    if(plQueue){ item = userQueue.splice(+link.dataset.q, 1)[0]; saveUserQueue(); }   // "up next" entries are consumed
+    else item = userQueue[+link.dataset.q];                                            // draft playlist keeps every song
+    if(item) switchToSong(item.id, { autoplay: true });
   } else if(link.dataset.pl !== undefined){
     switchToSong(plQueue[+link.dataset.pl].id, { autoplay: true });
   }
@@ -4564,7 +4585,58 @@ document.getElementById('plqShuffle').addEventListener('click', () => {
   shufflePlayed = new Set([SONG_ID]);
   renderQueueBar();
 });
-document.getElementById('plStartBtn').addEventListener('click', () => { draftActive = true; queueOpen = true; renderQueueBar(); });
+function startNewDraft(){ draftActive = true; queueOpen = true; ensureDraftHasCurrent(); saveUserQueue(); }
+async function openSavedPlaylist(id){
+  const [pl, ps] = await Promise.all([
+    sb.from('playlists').select('id,name').eq('id', id).single(),
+    sb.from('playlist_songs').select('song_id,position').eq('playlist_id', id).order('position')
+  ]);
+  if(pl.error || !pl.data || !ps.data || !ps.data.length) return;
+  const ids = ps.data.map(r => r.song_id);
+  const songs = await getAllSongsForQueue();
+  const byId = {}; songs.forEach(s => byId[s.id] = s);
+  const list = ids.filter(x => byId[x]).map(x => ({ id: x, zh: byId[x].zh, en: byId[x].en || '' }));
+  if(!list.length) return;
+  plQueue = list; plIndex = list[0].id === SONG_ID ? 0 : -1; plName = pl.data.name; PLAYLIST_ID = pl.data.id;
+  plQueueLoadedFor = currentUser ? currentUser.id : null;
+  userQueue = []; draftActive = false; queueOpen = true;
+  try{ localStorage.setItem('litQueue', '[]'); }catch(e){}
+  renderQueueBar();
+  switchToSong(list[0].id, { autoplay: true });
+}
+document.getElementById('plStartBtn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const old = document.getElementById('plStartPop');
+  if(old){ old.remove(); return; }
+  if(!currentUser){ startNewDraft(); return; }
+  const rc = e.currentTarget.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.id = 'plStartPop';
+  pop.style.cssText = `position:fixed; z-index:150; top:${rc.bottom + 6}px; left:${Math.max(8, Math.min(rc.right - 260, window.innerWidth - 268))}px; width:260px; max-height:60vh; overflow:auto; background:var(--surface); border:1px solid var(--rule); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.2); font-family:'Inter',sans-serif; font-size:13px; font-weight:400; padding:6px; color:var(--text);`;
+  const rowCss = 'display:flex; justify-content:space-between; gap:10px; padding:10px; border-radius:6px; cursor:pointer;';
+  pop.innerHTML = `<div data-new="1" style="${rowCss} color:var(--accent);"><span>＋ New playlist</span></div><div id="plStartList" style="color:var(--text-dim); padding:6px 10px;">Loading your playlists…</div>`;
+  document.body.appendChild(pop);
+  const [pl, ps, all] = await Promise.all([
+    sb.from('playlists').select('id,name').order('created_at'),
+    sb.from('playlist_songs').select('playlist_id,song_id'),
+    getAllSongsForQueue()
+  ]);
+  const live = new Set(all.map(s => s.id)), cnt = {};
+  (ps.data || []).forEach(r => { if(live.has(r.song_id)) cnt[r.playlist_id] = (cnt[r.playlist_id] || 0) + 1; });
+  const rows = (pl.data || []).filter(p => cnt[p.id]);
+  const box = pop.querySelector('#plStartList'); if(!box) return;
+  if(!rows.length){ box.textContent = 'No saved playlists yet.'; return; }
+  box.style.padding = '0'; box.style.color = '';
+  box.innerHTML = '<div style="padding:6px 10px 2px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim);">Your playlists</div>' +
+    rows.map(p => `<div data-pl="${qEsc(p.id)}" style="${rowCss}"><span>${qEsc(p.name)}</span><span style="color:var(--text-dim);">${cnt[p.id]}</span></div>`).join('');
+  pop.addEventListener('mouseover', ev => { const d = ev.target.closest('[data-new],[data-pl]'); pop.querySelectorAll('[data-new],[data-pl]').forEach(x => x.style.background = x === d ? 'var(--surface-raised)' : ''); });
+  pop.addEventListener('click', ev => {
+    const d = ev.target.closest('[data-new],[data-pl]'); if(!d) return;
+    pop.remove();
+    if(d.dataset.pl) openSavedPlaylist(d.dataset.pl); else startNewDraft();
+  });
+});
+document.addEventListener('click', (e) => { const p = document.getElementById('plStartPop'); if(p && !p.contains(e.target)) p.remove(); });
 function togglePlay(){
   if(!ytPlayer || typeof ytPlayer.getPlayerState !== 'function'){ loadYouTubePlayer(true); return; }
   if(ytPlayer.getPlayerState() === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
@@ -4575,7 +4647,8 @@ document.getElementById('vmPrev').addEventListener('click', playPrev);
 document.getElementById('vmNext').addEventListener('click', playNext);
 document.getElementById('plqSave').addEventListener('click', async () => {
   if(!currentUser){ openAuthModal(); return; }
-  const ids = [SONG_ID, ...userQueue.map(s => s.id)];
+  ensureDraftHasCurrent();
+  const ids = userQueue.map(s => s.id);
   openNewPlaylistModal(ids, async (pl, savedIds) => {
     const all = await getAllSongsForQueue();
     const byId = {}; all.forEach(s => byId[s.id] = s);
