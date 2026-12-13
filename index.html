@@ -115,6 +115,7 @@
   }
   .creator-link:hover{ border-color:var(--accent); color:var(--text); }
   #playlistsBtn{ display:inline-flex; align-items:center; gap:6px; }
+  #creatorLink.is-signout{ display:none; }   /* signed in: Sign Out lives on My Account */
   .creator-link.active{
     color:var(--accent);
     border-color:var(--accent);
@@ -637,7 +638,6 @@
     .title{ font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .about-q{ width:18px; height:18px; font-size:10px; margin-left:4px; }
     .header-actions{ flex-shrink:0; }
-    #creatorLink.is-signout{ display:none; }            /* Sign Out lives on My Account */
     #myAccountLink{ font-size:0; padding:0; width:34px; height:34px; line-height:32px; text-align:center; }
     #myAccountLink::before{ content:''; display:inline-block; vertical-align:middle; width:15px; height:15px; background:currentColor; -webkit-mask:var(--icon-person) center / contain no-repeat; mask:var(--icon-person) center / contain no-repeat; }
 
